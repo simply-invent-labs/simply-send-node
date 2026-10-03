@@ -396,6 +396,8 @@ await marketingClient.email.send({
 
 Before sending, publish the DNS records returned by `domains.create` and verify the domain in the dashboard. A domain may have only one SPF TXT record. If Google Workspace, Microsoft 365, or another provider already published SPF, merge Simply Send into that record — do not add a second `v=spf1` line.
 
+Domain API responses use provider-neutral verification fields and omit internal provider identifiers and routing metadata. DNS record names and values remain exact because they are required to configure your domain; use the values returned for your domain rather than copying sample targets.
+
 - [SPF setup guide](https://simplysend.email/docs/guide/domain-verification/spf)
 - [How to set up your SPF record correctly](https://simplysend.email/blog/setup-spf-record)
 - [Domain verification](https://simplysend.email/docs/guide/domain-verification)
