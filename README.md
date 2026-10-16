@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://simplysend.email">
-    <img src="https://simplysend.email/sse-logo-blue-256x.png" alt="SimplySend Logo" width="100" height="100" />
+    <img src="https://simplysend.email/sse-logo-bw-256x.png" alt="Simply Send" width="100" height="100" />
   </a>
 </p>
 
