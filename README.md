@@ -120,6 +120,23 @@ const client = new SimplySendWebSetupClient({
 
 ## Usage Examples
 
+## SMTP character encoding
+
+The SMTP relay's [Character Encoding and Charset guide](https://simplysend.email/docs/guide/smtp#character-encoding) explains how to send multilingual subjects, display names, bodies, and attachment filenames. The Node SDK uses the JSON API; the SMTP credential fallback is a setting for SMTP submissions, not an SDK request field.
+
+Prefer UTF-8 with a MIME-aware SMTP library. A Subject encoded-word such as `=?UTF-8?B?...?=` declares that header's charset; each text body part declares its own charset with `Content-Type: text/html; charset=UTF-8` or `text/plain`. A body declaration does not apply to the subject. Base64 and quoted-printable are transfer encodings, not charset declarations.
+
+For legacy SMTP clients, set **Fallback text encoding (charset)** when creating or editing the application's credential in [SMTP Credentials](https://app.simplysend.email/smtp). The selector is disabled when that credential does not support the setting. The default is **No fallback**, which preserves existing MIME parsing behavior without automatically detecting a legacy encoding.
+
+With a fallback selected:
+
+- Declared MIME charsets take precedence. Valid UTF-8 headers are preserved; supported unlabelled human-readable headers whose bytes are not valid UTF-8 use the selected fallback.
+- Plain-text and HTML body parts without a charset use the fallback directly. Explicitly declare UTF-8 on UTF-8 body parts, even when the subject requires a legacy fallback.
+- Supported display names and unlabelled filename metadata can use the fallback. Email addresses are not charset-guessed, and attachment contents are not transcoded.
+- Supported fallbacks are Windows-1252 / CP1252, GB18030, Big5, Shift JIS, EUC-KR, Windows-1251, ISO-8859-2, Windows-1256, Windows-1255, and Windows-874. Select the application's actual encoding, not a language-based guess. Different legacy encodings need explicit MIME declarations or separate credentials.
+
+For example, with Windows-1252 selected, an unlabelled CP1252 subject uses that fallback while a body declaring `charset=UTF-8` still uses UTF-8. Settings can take up to 65 minutes to reach new SMTP connections; reconnect before retesting. A fallback cannot correct an explicitly wrong charset or recover characters already replaced with literal question marks at the source. See [SMTP encoding troubleshooting](https://simplysend.email/docs/guide/smtp#encoding-troubleshooting) for the complete recovery steps and MIME examples.
+
 ### 1. Send a Transactional Email
 
 ```typescript
