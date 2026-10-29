@@ -206,6 +206,10 @@ export class SimplySendTransactionalClient {
         throw new SimplySendValidationError('HTML content (html) is required', 'html');
       }
 
+      if (payload.tag !== undefined && !/^[A-Za-z0-9]{1,128}$/.test(payload.tag)) {
+        throw new SimplySendValidationError('Tag must contain 1 to 128 alphanumeric characters only.', 'tag');
+      }
+
       const toValue = Array.isArray(payload.to) ? payload.to.join(', ') : payload.to;
       const ccValue = Array.isArray(payload.cc) ? payload.cc.join(', ') : payload.cc;
       const bccValue = Array.isArray(payload.bcc) ? payload.bcc.join(', ') : payload.bcc;
@@ -234,6 +238,7 @@ export class SimplySendTransactionalClient {
         subject: payload.subject,
         html: payload.html,
         from: payload.from,
+        ...(payload.tag !== undefined && { tag: payload.tag }),
         ...(ccValue && { cc: ccValue }),
         ...(bccValue && { bcc: bccValue }),
         ...(payload.replyTo && { replyTo: payload.replyTo }),
@@ -406,6 +411,10 @@ export class SimplySendMarketingClient {
         throw new SimplySendValidationError('HTML content (html) is required', 'html');
       }
 
+      if (payload.tag !== undefined && !/^[A-Za-z0-9]{1,128}$/.test(payload.tag)) {
+        throw new SimplySendValidationError('Tag must contain 1 to 128 alphanumeric characters only.', 'tag');
+      }
+
       const toValue = Array.isArray(payload.to) ? payload.to.join(', ') : payload.to;
 
       const body = {
@@ -413,6 +422,7 @@ export class SimplySendMarketingClient {
         subject: payload.subject,
         html: payload.html,
         from: payload.from,
+        ...(payload.tag !== undefined && { tag: payload.tag }),
         ...(payload.subscriptionGroupId && { subscriptionGroupId: payload.subscriptionGroupId }),
         ...(payload.campaignId && { campaignId: payload.campaignId }),
         ...(payload.text && { text: payload.text }),

@@ -405,3 +405,9 @@ Domain API responses use provider-neutral verification fields and omit internal 
 ## License
 
 MIT
+
+## Email source tags
+
+Transactional and marketing `email.send` requests accept an optional `tag`, such as `tag: "billingWorker01"`. Use 1–128 ASCII letters or numbers to identify an app, service, device, or credential installation in email event details. Do not include personal, confidential, or sensitive information. SMTP clients can use the `X-Simply-Send-Tag` header.
+
+Recipient engagement IP addresses remain internal and are omitted from customer email-event responses and webhook payloads.

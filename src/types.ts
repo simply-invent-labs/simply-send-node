@@ -107,6 +107,9 @@ export interface SendTransactionalEmailRequest {
    */
   from: string;
 
+  /** Optional source identifier shown on email events. 1-128 alphanumeric characters; never include personal or sensitive information. */
+  tag?: string;
+
   /**
    * CC recipient email address(es). Can be a single string or an array of strings. Optional.
    * Cannot be used together with bcc.
@@ -184,6 +187,9 @@ export interface SendMarketingEmailRequest {
    * Sender email address. Must be from one of your verified sending domains. Required.
    */
   from: string;
+
+  /** Optional source identifier shown on email events. 1-128 alphanumeric characters; never include personal or sensitive information. */
+  tag?: string;
 
   /**
    * Subscription Group ID (or Contact List ID) associated with the marketing send.
