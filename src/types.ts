@@ -1014,18 +1014,10 @@ export interface Webhook {
  * Represents a domain configuration use case definition.
  */
 export interface UseCase {
-  /**
-   * Unique use case identifier. Required.
-   */
-  useCaseId: string;
-
-  /**
-   * Use case name. Required.
-   */
-  name: string;
-
-  /**
-   * Description of what this use case sets up. Required.
-   */
+  /** Public regional identifier returned by the API, for example TX-AU-SYD-1. */
+  id: string;
+  useCase: 'tx' | 'mk';
+  useCaseName: string;
   description: string;
+  canSendEmail: boolean;
 }

@@ -1285,7 +1285,8 @@ export class SimplySendWebSetupClient {
    * @returns An array of UseCase options.
    */
   public async getUseCases(): Promise<UseCase[]> {
-    return this.request<UseCase[]>('use-cases');
+    const response = await this.domains.getUseCases();
+    return response.data.useCases;
   }
 
   /**

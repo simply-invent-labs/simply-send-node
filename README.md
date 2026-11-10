@@ -215,9 +215,13 @@ const client = new SimplySendWebSetupClient({
 });
 
 // 1. Add a domain to verify
+const { data: { useCases } } = await client.domains.getUseCases();
+const transactional = useCases.find(item => item.useCase === 'tx' && item.canSendEmail);
+if (!transactional) throw new Error('Transactional domain setup is unavailable in this region');
+
 const newDomain = await client.domains.create({
   domain: 'mycompany.com',
-  useCaseId: 'tx-us-east-1'
+  useCaseId: transactional.id
 });
 console.log('Verification records:', newDomain.dnsRecords);
 // Publish those records, then verify the domain. If the apex already has an SPF

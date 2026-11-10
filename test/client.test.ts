@@ -745,3 +745,19 @@ test('SimplySend Web Setup Deliverability API', async (t) => {
     mock.restoreAll();
   });
 });
+
+test('regional domain use cases retain public IDs and support the array convenience method', async () => {
+  const originalFetch = globalThis.fetch;
+  const useCases = [{ id: 'TX-AU-SYD-1', useCase: 'tx', useCaseName: 'transactional', description: 'Transactional emails', canSendEmail: true }];
+  globalThis.fetch = (async (url: string | URL | Request) => {
+    assert.match(String(url), /au-wapi.*\/use-cases$/);
+    return new Response(JSON.stringify({ success: true, data: { useCases, message: 'Available use cases' } }), { status: 200 });
+  }) as typeof fetch;
+  try {
+    const client = new SimplySendWebSetupClient({ accountId: 'test', apiKey: 'test', baseUrl: 'https://au-wapi.simplysend.dev/web-setup/' });
+    assert.deepEqual((await client.domains.getUseCases()).data.useCases, useCases);
+    assert.deepEqual(await client.getUseCases(), useCases);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
