@@ -155,7 +155,7 @@ try {
     bcc: 'admin@example.com',                       // Optional: BCC recipient(s)
     // Note: BCC is mutually exclusive with TO and CC. Use either TO/CC or BCC, not both.
     subject: 'Welcome!',                            // UTF-8 text, max 998 chars per line
-    html: '<h1>Hello, World!</h1><p>Thank you for signing up.</p>', // Combined attachments: max 2MB
+    html: "<h1>Hello, World!</h1><p>Thank you for signing up.</p><br><br><p>{{unsubscribe_email_html}}</p><p>{{company_address_html}}</p>", // Include required compliance markers; standard total email limit: 2 MiB
     text: 'Hello, World! Thank you for signing up.', // Optional: Plain text version for accessibility
     replyTo: 'support@yourverifieddomain.com',      // Optional: "Display Name <email@example.com>" or "email@example.com>"
     enableClickTracking: true,                      // Optional: Boolean for link tracking
