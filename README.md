@@ -22,7 +22,7 @@
 - **Lightweight & Dependency-free**: Uses native `fetch` (requires Node.js 22+). No heavy dependencies.
 - **Dual module support**: Pre-built ESM (ES Modules) and CJS (CommonJS) formats.
 - **Strongly Typed**: Full TypeScript support with detailed interfaces.
-- **Smart Attachments**: Pass raw Node.js `Buffer` objects, and the SDK will automatically base64-encode them for you.
+- **Smart Attachments**: Pass raw Node.js `Buffer` objects; the SDK sends small messages inline and handles the upload steps for larger transactional emails automatically.
 
 ## Installation
 
@@ -175,7 +175,17 @@ try {
 }
 ```
 
+#### Large transactional attachments (up to 40 MB final email)
+
+Use `client.email.send({ ... })` as usual. The SDK handles the extra upload steps automatically when an email exceeds 2 MiB; no interface change is required. If you call the REST API directly, see the [Upload Attachments API reference and complete send example](https://simplysend.email/docs/api/transactional/attachments).
+
+The standard limit is 2 MiB per email. To send a larger transactional email, open [Account → Approvals](https://app.simplysend.email/account#approvals), select **Transactional Email Size Increase**, and describe the total email size and expected sending volume you need. Wait until the request is approved and your workspace limit is updated before sending.
+
+An approved limit can be up to **40 MB (40,000,000 bytes) for the final email**, including the body, headers, MIME overhead, and Base64-encoded attachments. The body and other non-attachment data must stay within 2 MiB, and you can attach up to 10 files per email. The attached files alone cannot total 40 MB. If your workspace is not approved or the email exceeds its approved size, the API returns an error.
+
 ### 2. Send a Marketing Email
+
+Marketing email has a **2 MiB maximum for the complete email**, including HTML, text, subject, headers, and other message fields. Attachments are not supported; do not include an `attachments` field in a marketing send request.
 
 ```typescript
 import { SimplySendMarketingClient, SendMarketingEmailResponse } from 'simplysend';

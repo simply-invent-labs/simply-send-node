@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { SimplySendError, SimplySendValidationError, SimplySendHttpError } from './errors';
 import {
   SimplySendTransactionalConfig,
@@ -169,12 +170,127 @@ export class SimplySendTransactionalClient {
   }
 
   /**
+   * Estimate final MIME size using the same conservative fixed and per-file
+   * overhead used by the dispatcher, without first creating Base64 copies.
+   */
+  private estimateFinalMimeBytes(payload: SendTransactionalEmailRequest): number {
+    const bodyBytes = Buffer.byteLength(payload.html, 'utf8')
+      + Buffer.byteLength(payload.text || '', 'utf8')
+      + Buffer.byteLength(payload.subject, 'utf8');
+    const attachmentBytes = (payload.attachments || []).reduce((total, attachment) => {
+      const rawBytes = Buffer.isBuffer(attachment.content)
+        ? attachment.content.length
+        : Buffer.byteLength(attachment.content, 'base64');
+      return total + (4 * Math.ceil(rawBytes / 3)) + (4 * 1024);
+    }, 0);
+    return bodyBytes + attachmentBytes + (64 * 1024);
+  }
+
+  /**
+   * Upload one attachment to its short-lived, object-scoped S3 URL.
+   * Never include the signed URL in errors because it is a temporary credential.
+   */
+  private async uploadStagedAttachment(
+    uploadUrl: string,
+    requiredHeaders: Record<string, string>,
+    content: Buffer,
+  ): Promise<void> {
+    const controller = new AbortController();
+    const uploadTimeout = 8 * 60 * 1000;
+    const timeoutId = setTimeout(() => controller.abort(), uploadTimeout);
+
+    try {
+      const response = await fetch(uploadUrl, {
+        method: 'PUT',
+        headers: requiredHeaders,
+        body: content as unknown as BodyInit,
+        signal: controller.signal,
+      });
+      if (!response.ok) {
+        throw new SimplySendHttpError(response.status, {
+          error: `Attachment upload failed with HTTP ${response.status}`,
+          reasonCode: 'S3_ATTACHMENT_UPLOAD_FAILED',
+        });
+      }
+    } catch (error: any) {
+      if (error.name === 'AbortError') {
+        throw new SimplySendError(`Attachment upload timed out after ${uploadTimeout}ms`);
+      }
+      if (error instanceof SimplySendError) throw error;
+      throw new SimplySendError('Attachment upload failed due to a network error');
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  }
+
+  /**
+   * Transparently authorize, upload, and send a large transactional message.
+   */
+  private async sendStagedEmail(
+    body: Record<string, any>,
+    payload: SendTransactionalEmailRequest,
+  ): Promise<SendTransactionalEmailResponse> {
+    const attachments = payload.attachments || [];
+    const fileBytes = attachments.map((attachment) => Buffer.isBuffer(attachment.content)
+      ? attachment.content
+      : Buffer.from(attachment.content, 'base64'));
+    const manifests = attachments.map((attachment, index) => ({
+      name: attachment.name,
+      contentType: attachment.contentType,
+      sizeBytes: fileBytes[index].length,
+      sha256: createHash('sha256').update(fileBytes[index]).digest('hex'),
+    }));
+    const requestHeaders = payload.idempotencyKey
+      ? { 'Idempotency-Key': payload.idempotencyKey }
+      : undefined;
+
+    const authorization = await this.request<any>('attachments', {
+      method: 'POST',
+      body: { attachments: manifests },
+      headers: requestHeaders,
+    });
+    const stagedSubmission = authorization?.data;
+    // A completed Idempotency-Key may replay the original send response from
+    // the authorization request before new upload URLs are issued.
+    if (Array.isArray(stagedSubmission?.recipients)) {
+      return authorization as SendTransactionalEmailResponse;
+    }
+    if (!stagedSubmission?.attachmentSubmissionId
+      || !Array.isArray(stagedSubmission.attachmentUploads)
+      || stagedSubmission.attachmentUploads.length !== attachments.length) {
+      throw new SimplySendError('Attachment authorization returned an invalid upload manifest');
+    }
+
+    // Bound concurrent PUTs to avoid opening an unbounded number of sockets.
+    const uploads = stagedSubmission.attachmentUploads;
+    for (let offset = 0; offset < uploads.length; offset += 4) {
+      const batch = uploads.slice(offset, offset + 4);
+      const results = await Promise.allSettled(batch.map((upload: any, batchIndex: number) =>
+        this.uploadStagedAttachment(
+          upload.uploadUrl,
+          upload.requiredHeaders,
+          fileBytes[offset + batchIndex],
+        ),
+      ));
+      const failedUpload = results.find((result) => result.status === 'rejected');
+      if (failedUpload?.status === 'rejected') throw failedUpload.reason;
+    }
+
+    return this.request<SendTransactionalEmailResponse>('send', {
+      method: 'POST',
+      body: { ...body, attachmentSubmissionId: stagedSubmission.attachmentSubmissionId },
+      headers: requestHeaders,
+    });
+  }
+
+  /**
    * Namespaced transactional email API operations.
    */
   public readonly email = {
     /**
      * Sends a transactional email.
-     * Smartly automatically encodes attachments if passed as raw node buffers.
+     * Uses inline Base64 attachments for small messages and transparently stages
+     * larger transactional messages through direct-to-S3 uploads.
      * 
      * @param payload Transactional email request fields.
      * @returns A promise resolving to the send transaction details.
@@ -214,6 +330,31 @@ export class SimplySendTransactionalClient {
       const ccValue = Array.isArray(payload.cc) ? payload.cc.join(', ') : payload.cc;
       const bccValue = Array.isArray(payload.bcc) ? payload.bcc.join(', ') : payload.bcc;
 
+      const body = {
+        ...(toValue && { to: toValue }),
+        subject: payload.subject,
+        html: payload.html,
+        from: payload.from,
+        ...(payload.tag !== undefined && { tag: payload.tag }),
+        ...(ccValue && { cc: ccValue }),
+        ...(bccValue && { bcc: bccValue }),
+        ...(payload.replyTo && { replyTo: payload.replyTo }),
+        ...(payload.text && { text: payload.text }),
+        ...(payload.enableClickTracking !== undefined && { enableClickTracking: payload.enableClickTracking }),
+        ...(payload.enableOpenTracking !== undefined && { enableOpenTracking: payload.enableOpenTracking }),
+        ...(payload.headers && { headers: payload.headers }),
+        ...(payload.templateVariables && { templateVariables: payload.templateVariables }),
+      };
+
+      const basicEmailLimitBytes = 2 * 1024 * 1024;
+      const bodyAndMetadataBytes = Buffer.byteLength(JSON.stringify(body), 'utf8');
+      if (bodyAndMetadataBytes > basicEmailLimitBytes) {
+        throw new SimplySendValidationError('Email body and metadata must be 2 MiB or smaller.', 'html');
+      }
+      if (payload.attachments?.length && this.estimateFinalMimeBytes(payload) > basicEmailLimitBytes) {
+        return this.sendStagedEmail(body, payload);
+      }
+
       const attachments = payload.attachments?.map((att) => {
         let contentStr = '';
         if (Buffer.isBuffer(att.content)) {
@@ -233,26 +374,14 @@ export class SimplySendTransactionalClient {
         };
       });
 
-      const body = {
-        ...(toValue && { to: toValue }),
-        subject: payload.subject,
-        html: payload.html,
-        from: payload.from,
-        ...(payload.tag !== undefined && { tag: payload.tag }),
-        ...(ccValue && { cc: ccValue }),
-        ...(bccValue && { bcc: bccValue }),
-        ...(payload.replyTo && { replyTo: payload.replyTo }),
-        ...(payload.text && { text: payload.text }),
-        ...(payload.enableClickTracking !== undefined && { enableClickTracking: payload.enableClickTracking }),
-        ...(payload.enableOpenTracking !== undefined && { enableOpenTracking: payload.enableOpenTracking }),
-        ...(payload.headers && { headers: payload.headers }),
-        ...(payload.templateVariables && { templateVariables: payload.templateVariables }),
+      const legacyBody = {
+        ...body,
         ...(attachments && attachments.length > 0 && { attachments }),
       };
 
       return this.request<SendTransactionalEmailResponse>('send', {
         method: 'POST',
-        body,
+        body: legacyBody,
         ...(payload.idempotencyKey && {
           headers: { 'Idempotency-Key': payload.idempotencyKey }
         })
