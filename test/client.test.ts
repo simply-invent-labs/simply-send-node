@@ -39,6 +39,42 @@ test('SimplySendTransactionalClient', async (t) => {
     );
   });
 
+  await t.test('should reject body and metadata above 2 MiB before any request', async () => {
+    const client = new SimplySendTransactionalClient({ accountId: 'acc_123', apiKey: 'key_123' });
+    const fetchMock = mock.fn(async () => new Response('{}', { status: 200 }));
+    global.fetch = fetchMock as any;
+    try {
+      await assert.rejects(
+        () => client.email.send({
+          to: 'to@test.com', from: 'sender@test.com', subject: 'test',
+          html: 'x'.repeat(2 * 1024 * 1024 + 1),
+        }),
+        (err: any) => err instanceof SimplySendValidationError && err.field === 'html'
+      );
+      assert.strictEqual(fetchMock.mock.callCount(), 0);
+    } finally {
+      mock.restoreAll();
+    }
+  });
+
+  await t.test('should send a body-only message directly when its MIME estimate exceeds 2 MiB', async () => {
+    const client = new SimplySendTransactionalClient({ accountId: 'acc_123', apiKey: 'key_123' });
+    const fetchMock = mock.fn(async (url: any) => {
+      assert.strictEqual(url, 'https://tapi.simplysend.email/send');
+      return new Response(JSON.stringify({ success: true, data: { status: 'sent' } }), { status: 201 });
+    });
+    global.fetch = fetchMock as any;
+    try {
+      await client.email.send({
+        to: 'to@test.com', from: 'sender@test.com', subject: 'test',
+        html: 'x'.repeat(2_040_000),
+      });
+      assert.strictEqual(fetchMock.mock.callCount(), 1);
+    } finally {
+      mock.restoreAll();
+    }
+  });
+
   await t.test('should send transactional email with headers and encode Buffer attachments to base64', async () => {
     const client = new SimplySendTransactionalClient({
       accountId: 'acc_123',
