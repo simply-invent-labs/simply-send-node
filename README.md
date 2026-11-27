@@ -335,7 +335,7 @@ try {
   } else if (error instanceof SimplySendHttpError) {
     // API server responded with a non-2xx status code
     console.error('HTTP Status:', error.statusCode); // e.g. 403, 400
-    console.error('Error Code:', error.reasonCode); // e.g. "ACCOUNT_SUSPENDED"
+    console.error('Error Code:', error.reasonCode); // e.g. "SENDING_PAUSED"
     console.error('Message:', error.message);
   } else {
     // Generic connection/network failure
