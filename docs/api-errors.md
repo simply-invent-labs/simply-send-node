@@ -35,6 +35,8 @@ The API returns a numeric HTTP status in addition to its string error code. The 
 
 ## Interpreting error codes
 
+Simply Send API error codes use uppercase letters and underscores, such as `MISSING_EMAIL` and `FINAL_MIME_SIZE_EXCEEDED` on staged attachment requests. Standard OAuth errors such as `invalid_request` keep their lowercase protocol spelling. The SDK exposes the code as returned by the API.
+
 The online reference lists each returned error code on its own row, with a code-specific meaning and remedy. Dashboard links in that table follow the region selected in the documentation menu. Use the HTTP status and full response message with the code; the same code may include request-specific details in its message.
 
 `DELIVERY_AMBIGUOUS` (HTTP `502` or `503`) means provider acceptance could not be confirmed for a recipient or staged submission. The SDK exposes it as `SimplySendHttpError.reasonCode`. Check Email Events before resending. If you retry, reuse the original idempotency key.
