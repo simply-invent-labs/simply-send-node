@@ -185,7 +185,7 @@ An approved limit can be up to **40 MB (40,000,000 bytes) for the final email**,
 
 ### 2. Send a Marketing Email
 
-Marketing email has a **2 MiB maximum for the complete email**, including HTML, text, subject, headers, and other message fields. Attachments are not supported; do not include an `attachments` field in a marketing send request.
+For marketing sends, the HTML body, plain-text body, and subject share a combined limit of **512 KiB (524,288 bytes)**. Leave room for personalization, compliance content, and tracking added during processing. Attachments are not supported; do not include an `attachments` field in a marketing send request.
 
 ```typescript
 import { SimplySendMarketingClient, SendMarketingEmailResponse } from 'simplysend';
