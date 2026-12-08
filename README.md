@@ -1,6 +1,6 @@
 <p align="center">
-  <a href="https://simplysend.email">
-    <img src="https://simplysend.email/sse-logo-bw-256x.png" alt="Simply Send" width="100" height="100" />
+  <a href="https://simplysend.dev">
+    <img src="https://simplysend.dev/sse-logo-bw-256x.png" alt="Simply Send" width="100" height="100" />
   </a>
 </p>
 
@@ -26,11 +26,11 @@
 
 ## Legal Policies
 
-Use of the SimplySend API and SDK is subject to the [Terms of Service](https://simplysend.email/terms), [Privacy Policy](https://simplysend.email/privacy), [Acceptable Use Policy](https://simplysend.email/acceptable-use), and [Cookie Policy](https://simplysend.email/cookie-policy).
+Use of the SimplySend API and SDK is subject to the [Terms of Service](https://simplysend.dev/terms), [Privacy Policy](https://simplysend.dev/privacy), [Acceptable Use Policy](https://simplysend.dev/acceptable-use), and [Cookie Policy](https://simplysend.dev/cookie-policy).
 
-For AWS Marketplace purchase, account linking, and billing setup, see the [AWS Marketplace integration guide](https://simplysend.email/docs/guide/aws). For email event definitions, see the [Email Events guide](https://simplysend.email/docs/guide/email-events) or the [SDK event reference](docs/email-events.md).
+For AWS Marketplace purchase, account linking, and billing setup, see the [AWS Marketplace integration guide](https://simplysend.dev/docs/guide/aws). For email event definitions, see the [Email Events guide](https://simplysend.dev/docs/guide/email-events) or the [SDK event reference](docs/email-events.md).
 
-For HTTP error status codes, API error codes, and recommended remedies, see [API errors and remedies](docs/api-errors.md) or the canonical [online API Error Codes reference](https://simplysend.email/docs/api/errors).
+For HTTP error status codes, API error codes, and recommended remedies, see [API errors and remedies](docs/api-errors.md) or the canonical [online API Error Codes reference](https://simplysend.dev/docs/api/errors).
 
 Recipient engagement IP addresses are kept internal and are omitted from customer email-event responses and webhook payloads.
 
@@ -39,6 +39,39 @@ Recipient engagement IP addresses are kept internal and are omitted from custome
 ```bash
 npm install simplysend
 ```
+
+---
+
+## What's New in v7
+
+v7 updates the SDK to match the current Simply Send API contracts. Compared with v6, it adds:
+
+- Regional endpoints for U.S., Australia, Canada, and Europe accounts through the optional `region` setting. U.S. remains the default.
+- Optional `tag` values on transactional and marketing sends for correlating email events with an app, service, or device.
+- Automatic direct-to-storage uploads for large transactional attachments. The SDK keeps inline sending for small messages; approved workspaces can send final emails up to 40 MB.
+- More complete recipient and retry response types, including pending states, retry status, recipient `emailId` values when available, and sandbox simulation details.
+- Security hardening rejects redirects, validates Web Setup resource IDs and HTTPS attachment upload URLs, and updates vulnerable build tooling.
+
+### Breaking changes and migrating from v6
+
+Install v7 with:
+
+```bash
+npm install simplysend@^7.0.0
+```
+
+The Web Setup use-case object has a new shape. Update code that reads the old fields:
+
+| v6 field       | v7 field       |
+| -------------- | -------------- |
+| `useCaseId`    | `id`           |
+| `name`         | `useCaseName`  |
+| —              | `useCase`      |
+| —              | `canSendEmail` |
+
+The v7 object also retains `description`. For example, check `useCase === 'tx'` and `canSendEmail` when selecting a transactional use case.
+
+Transactional recipient combinations are now passed to the API for workspace policy validation. The SDK no longer rejects `bcc` combined with `to` or `cc` locally; those combinations still require the workspace configuration to allow them.
 
 ---
 
@@ -144,7 +177,7 @@ const client = new SimplySendWebSetupClient({
 
 ## SMTP character encoding
 
-The SMTP relay's [Character Encoding and Charset guide](https://simplysend.email/docs/guide/smtp#character-encoding) explains how to send multilingual subjects, display names, bodies, and attachment filenames. The Node SDK uses the JSON API; the SMTP credential fallback is a setting for SMTP submissions, not an SDK request field.
+The SMTP relay's [Character Encoding and Charset guide](https://simplysend.dev/docs/guide/smtp#character-encoding) explains how to send multilingual subjects, display names, bodies, and attachment filenames. The Node SDK uses the JSON API; the SMTP credential fallback is a setting for SMTP submissions, not an SDK request field.
 
 Prefer UTF-8 with a MIME-aware SMTP library. A Subject encoded-word such as `=?UTF-8?B?...?=` declares that header's charset; each text body part declares its own charset with `Content-Type: text/html; charset=UTF-8` or `text/plain`. A body declaration does not apply to the subject. Base64 and quoted-printable are transfer encodings, not charset declarations.
 
@@ -157,7 +190,7 @@ With a fallback selected:
 - Supported display names and unlabelled filename metadata can use the fallback. Email addresses are not charset-guessed, and attachment contents are not transcoded.
 - Supported fallbacks are Windows-1252 / CP1252, GB18030, Big5, Shift JIS, EUC-KR, Windows-1251, ISO-8859-2, Windows-1256, Windows-1255, and Windows-874. Select the application's actual encoding, not a language-based guess. Different legacy encodings need explicit MIME declarations or separate credentials.
 
-For example, with Windows-1252 selected, an unlabelled CP1252 subject uses that fallback while a body declaring `charset=UTF-8` still uses UTF-8. Settings can take up to 65 minutes to reach new SMTP connections; reconnect before retesting. A fallback cannot correct an explicitly wrong charset or recover characters already replaced with literal question marks at the source. See [SMTP encoding troubleshooting](https://simplysend.email/docs/guide/smtp#encoding-troubleshooting) for the complete recovery steps and MIME examples.
+For example, with Windows-1252 selected, an unlabelled CP1252 subject uses that fallback while a body declaring `charset=UTF-8` still uses UTF-8. Settings can take up to 65 minutes to reach new SMTP connections; reconnect before retesting. A fallback cannot correct an explicitly wrong charset or recover characters already replaced with literal question marks at the source. See [SMTP encoding troubleshooting](https://simplysend.dev/docs/guide/smtp#encoding-troubleshooting) for the complete recovery steps and MIME examples.
 
 ## Sandbox Testing
 
@@ -212,7 +245,7 @@ console.log(response.data);
 
 A sandbox request is acknowledged and marked as simulated after validation passes and its simulation is recorded and submitted for event processing. Transactional responses retain `from`, `totalRecipients`, and recipient details; Marketing responses also retain their `jobId`. Email records and lifecycle events are processed asynchronously. To inspect simulated message content and event sequences, open **Virtual Inbox** in the sandbox workspace at [app.simplysend.email/virtual-inbox](https://app.simplysend.email/virtual-inbox). It is a read-only view of synthetic sandbox messages, not a configurable mailbox. Active webhooks receive the normal lifecycle event with `data.object.simulated: true` and `data.object.environment: "sandbox"`; route those test events away from production automation. Sandbox supports up to 10 API or SMTP sends per workspace per minute. Email content, previews, event history, and related analytics expire after five days and are removed asynchronously.
 
-Sandbox sends consume the Sandbox workspace's own email balance at the applicable Transactional or Marketing rate. A billing owner can transfer credits from the parent workspace before testing. For workspace setup, parent-child rules, members, roles, branding, Live email-event test-data access, billing, Virtual Inbox, and a detailed FAQ, see the [Workspaces guide](https://simplysend.email/docs/guide/workspaces). For API and SMTP examples, webhook assertions, a full test plan, and simulated-delivery limitations, see the [Sandbox Testing guide](https://simplysend.email/docs/guide/sandbox-testing).
+Sandbox sends consume the Sandbox workspace's own email balance at the applicable Transactional or Marketing rate. A billing owner can transfer credits from the parent workspace before testing. For workspace setup, parent-child rules, members, roles, branding, Live email-event test-data access, billing, Virtual Inbox, and a detailed FAQ, see the [Workspaces guide](https://simplysend.dev/docs/guide/workspaces). For API and SMTP examples, webhook assertions, a full test plan, and simulated-delivery limitations, see the [Sandbox Testing guide](https://simplysend.dev/docs/guide/sandbox-testing).
 
 ---
 
@@ -321,7 +354,7 @@ The SDK throws `SimplySendHttpError` for unsuccessful HTTP responses; inspect th
 
 #### Large transactional attachments (up to 40 MB final email)
 
-Use `client.email.send({ ... })` as usual. The SDK handles the extra upload steps automatically when an email exceeds 2 MiB; no interface change is required. If you call the REST API directly, see the [Upload Attachments API reference and complete send example](https://simplysend.email/docs/api/transactional/attachments).
+Use `client.email.send({ ... })` as usual. The SDK handles the extra upload steps automatically when an email exceeds 2 MiB; no interface change is required. If you call the REST API directly, see the [Upload Attachments API reference and complete send example](https://simplysend.dev/docs/api/transactional/attachments).
 
 The standard limit is 2 MiB per email. To send a larger transactional email, open [Account → Approvals](https://app.simplysend.email/account#approvals), select **Transactional Email Size Increase**, and describe the total email size and expected sending volume you need. Wait until the request is approved and your workspace limit is updated before sending.
 
@@ -408,22 +441,22 @@ console.log("Verification records:", newDomain.dnsRecords);
 // Publish those records, then verify the domain. If the apex already has an SPF
 // TXT from Google Workspace, Microsoft 365, or another provider, merge Simply Send
 // into that record — do not add a second v=spf1 TXT.
-// https://simplysend.email/docs/guide/domain-verification/spf
-// https://simplysend.email/blog/setup-spf-record
+// https://simplysend.dev/docs/guide/domain-verification/spf
+// https://simplysend.dev/blog/setup-spf-record
 
 // Optional domain features are configured through the Web Setup API:
 // PATCH /web-setup/domains/{domainId}/features/click-tracking
 // PATCH /web-setup/domains/{domainId}/features/inbound-email
 // POST  /web-setup/domains/{domainId}/features/{feature}/verify
 // Each operation has its own API reference page. See:
-// https://simplysend.email/docs/api/domains/click-tracking/configure
-// https://simplysend.email/docs/api/domains/click-tracking/verify
-// https://simplysend.email/docs/api/domains/inbound-email/configure
-// https://simplysend.email/docs/api/domains/inbound-email/verify
+// https://simplysend.dev/docs/api/domains/click-tracking/configure
+// https://simplysend.dev/docs/api/domains/click-tracking/verify
+// https://simplysend.dev/docs/api/domains/inbound-email/configure
+// https://simplysend.dev/docs/api/domains/inbound-email/verify
 
 // Update a domain group:
 // PATCH /web-setup/domain-groups/{groupId}
-// https://simplysend.email/docs/api/domain-groups/update
+// https://simplysend.dev/docs/api/domain-groups/update
 
 // 2. Create a Contact profile globally in the Contacts Directory
 // Note: Contacts must exist globally before they can be subscribed to groups.
@@ -608,9 +641,9 @@ Before sending, publish the DNS records returned by `domains.create` and verify 
 
 Domain API responses include the DNS records needed to configure your domain. Documentation examples illustrate common record formats; after creating a domain, use the actual DNS records returned for that domain because targets can vary by region.
 
-- [SPF setup guide](https://simplysend.email/docs/guide/domain-verification/spf)
-- [How to set up your SPF record correctly](https://simplysend.email/blog/setup-spf-record)
-- [Domain verification](https://simplysend.email/docs/guide/domain-verification)
+- [SPF setup guide](https://simplysend.dev/docs/guide/domain-verification/spf)
+- [How to set up your SPF record correctly](https://simplysend.dev/blog/setup-spf-record)
+- [Domain verification](https://simplysend.dev/docs/guide/domain-verification)
 
 ## License
 
