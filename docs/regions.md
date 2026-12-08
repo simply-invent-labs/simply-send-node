@@ -32,7 +32,7 @@ const resources = new SimplySendWebSetupClient({ ...config, apiKey: process.env.
 
 Valid values are `us`, `au`, `ca`, and `eu`. Omitting `region` preserves the existing U.S. `.email` endpoints. Invalid region values fail before making a request. An explicit `baseUrl` overrides the selected endpoint, which remains useful for testing. There is no automatic geographic routing or cross-region fallback.
 
-The `region` option requires SDK 6.1.0 or later. Before upgrading to that release, use `baseUrl` with the endpoint shown in the online API reference for your selected region. Include `/web-setup/` for the Web Setup client.
+The `region` option requires SDK 7.0.0 or later. Before upgrading to that release, use `baseUrl` with the endpoint shown in the online API reference for your selected region. Include `/web-setup/` for the Web Setup client.
 
 ## API endpoints
 
