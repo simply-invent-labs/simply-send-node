@@ -1,6 +1,6 @@
 {
   "name": "simplysend",
-  "version": "7.0.0",
+  "version": "7.0.1",
   "description": "Official Node.js SDK for Simply Send - Send transactional and marketing emails",
   "repository": {
     "type": "git",
