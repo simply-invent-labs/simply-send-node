@@ -55,6 +55,13 @@ function regionalApiUrl(region: SimplySendRegion | undefined, api: 'tapi' | 'map
   return api === 'wapi' ? `${origin}/web-setup/` : origin;
 }
 
+function resourceIdSegment(value: string, field: string): string {
+  if (typeof value !== 'string' || !value.trim() || value === '.' || value === '..' || /[\\/?#%\x00-\x1F\x7F]/.test(value)) {
+    throw new SimplySendValidationError(`Invalid ${field}`, field);
+  }
+  return encodeURIComponent(value);
+}
+
 // ============================================================================
 // 1. SimplySendTransactionalClient
 // ============================================================================
@@ -150,6 +157,7 @@ export class SimplySendTransactionalClient {
         method: options.method || 'GET',
         headers,
         body: options.body ? JSON.stringify(options.body) : undefined,
+        redirect: 'error',
         signal: controller.signal,
       });
 
@@ -206,6 +214,16 @@ export class SimplySendTransactionalClient {
     requiredHeaders: Record<string, string>,
     content: Buffer,
   ): Promise<void> {
+    let target: URL;
+    try {
+      target = new URL(uploadUrl);
+    } catch {
+      throw new SimplySendError('Attachment authorization returned an invalid upload URL');
+    }
+    if (target.protocol !== 'https:' || target.username || target.password) {
+      throw new SimplySendError('Attachment authorization returned an invalid upload URL');
+    }
+
     const controller = new AbortController();
     const uploadTimeout = 8 * 60 * 1000;
     const timeoutId = setTimeout(() => controller.abort(), uploadTimeout);
@@ -215,6 +233,7 @@ export class SimplySendTransactionalClient {
         method: 'PUT',
         headers: requiredHeaders,
         body: content as unknown as BodyInit,
+        redirect: 'error',
         signal: controller.signal,
       });
       if (!response.ok) {
@@ -491,6 +510,7 @@ export class SimplySendMarketingClient {
         method: options.method || 'GET',
         headers,
         body: options.body ? JSON.stringify(options.body) : undefined,
+        redirect: 'error',
         signal: controller.signal,
       });
 
@@ -671,6 +691,7 @@ export class SimplySendWebSetupClient {
         method: options.method || 'GET',
         headers,
         body: options.body ? JSON.stringify(options.body) : undefined,
+        redirect: 'error',
         signal: controller.signal,
       });
 
@@ -722,7 +743,7 @@ export class SimplySendWebSetupClient {
      * @returns A promise resolving to the Domain configuration.
      */
     get: async (domainId: string): Promise<Domain> => {
-      return this.request<Domain>(`domains/${domainId}`);
+      return this.request<Domain>(`domains/${resourceIdSegment(domainId, 'domainId')}`);
     },
 
     /**
@@ -743,7 +764,7 @@ export class SimplySendWebSetupClient {
      * @returns A success message confirmation.
      */
     delete: async (domainId: string): Promise<{ message: string }> => {
-      return this.request<{ message: string }>(`domains/${domainId}`, {
+      return this.request<{ message: string }>(`domains/${resourceIdSegment(domainId, 'domainId')}`, {
         method: 'DELETE',
       });
     },
@@ -754,7 +775,7 @@ export class SimplySendWebSetupClient {
      * @returns A list of DNS records (DKIM, SPF, tracking, etc.).
      */
     getDnsRecords: async (domainId: string): Promise<DnsRecord[]> => {
-      return this.request<DnsRecord[]>(`domains/${domainId}/dns-records`);
+      return this.request<DnsRecord[]>(`domains/${resourceIdSegment(domainId, 'domainId')}/dns-records`);
     },
 
     /**
@@ -763,7 +784,7 @@ export class SimplySendWebSetupClient {
      * @returns Verification success state and message.
      */
     verify: async (domainId: string): Promise<{ success: boolean; message: string }> => {
-      return this.request<{ success: boolean; message: string }>(`domains/${domainId}/verify`, {
+      return this.request<{ success: boolean; message: string }>(`domains/${resourceIdSegment(domainId, 'domainId')}/verify`, {
         method: 'POST',
       });
     },
@@ -775,7 +796,7 @@ export class SimplySendWebSetupClient {
 
     /** Enables or disables custom-domain click tracking. */
     configureClickTracking: async (domainId: string, enabled: boolean): Promise<DomainFeatureConfigurationResponse> => {
-      return this.request<DomainFeatureConfigurationResponse>(`domains/${domainId}/features/click-tracking`, {
+      return this.request<DomainFeatureConfigurationResponse>(`domains/${resourceIdSegment(domainId, 'domainId')}/features/click-tracking`, {
         method: 'PATCH',
         body: { enabled },
       });
@@ -783,7 +804,7 @@ export class SimplySendWebSetupClient {
 
     /** Checks the click-tracking DNS record and updates its verification state. */
     verifyClickTracking: async (domainId: string): Promise<DomainFeatureVerificationResponse> => {
-      return this.request<DomainFeatureVerificationResponse>(`domains/${domainId}/features/click-tracking/verify`, {
+      return this.request<DomainFeatureVerificationResponse>(`domains/${resourceIdSegment(domainId, 'domainId')}/features/click-tracking/verify`, {
         method: 'POST',
       });
     },
@@ -793,7 +814,7 @@ export class SimplySendWebSetupClient {
       domainId: string,
       options: { enabled: boolean; inboxSubdomain?: string },
     ): Promise<DomainFeatureConfigurationResponse> => {
-      return this.request<DomainFeatureConfigurationResponse>(`domains/${domainId}/features/inbound-email`, {
+      return this.request<DomainFeatureConfigurationResponse>(`domains/${resourceIdSegment(domainId, 'domainId')}/features/inbound-email`, {
         method: 'PATCH',
         body: options,
       });
@@ -801,7 +822,7 @@ export class SimplySendWebSetupClient {
 
     /** Checks the inbound-email MX record and updates its verification state. */
     verifyInboundEmail: async (domainId: string): Promise<DomainFeatureVerificationResponse> => {
-      return this.request<DomainFeatureVerificationResponse>(`domains/${domainId}/features/inbound-email/verify`, {
+      return this.request<DomainFeatureVerificationResponse>(`domains/${resourceIdSegment(domainId, 'domainId')}/features/inbound-email/verify`, {
         method: 'POST',
       });
     },
@@ -813,7 +834,7 @@ export class SimplySendWebSetupClient {
      * @returns Operation success indicator.
      */
     assignGroup: async (domainId: string, groupId: string): Promise<{ success: boolean }> => {
-      return this.request<{ success: boolean }>(`domains/${domainId}/assign-group`, {
+      return this.request<{ success: boolean }>(`domains/${resourceIdSegment(domainId, 'domainId')}/assign-group`, {
         method: 'PUT',
         body: { groupId },
       });
@@ -841,7 +862,7 @@ export class SimplySendWebSetupClient {
      * @returns The DomainGroup object.
      */
     get: async (groupId: string): Promise<DomainGroup> => {
-      return this.request<DomainGroup>(`domain-groups/${groupId}`);
+      return this.request<DomainGroup>(`domain-groups/${resourceIdSegment(groupId, 'groupId')}`);
     },
 
     /**
@@ -850,7 +871,7 @@ export class SimplySendWebSetupClient {
      * @returns An array of domain groups.
      */
     getByOwner: async (ownerId: string): Promise<DomainGroup[]> => {
-      return this.request<DomainGroup[]>(`domain-groups/owner/${ownerId}`);
+      return this.request<DomainGroup[]>(`domain-groups/owner/${resourceIdSegment(ownerId, 'ownerId')}`);
     },
 
     /**
@@ -872,7 +893,7 @@ export class SimplySendWebSetupClient {
      * @returns The updated DomainGroup.
      */
     update: async (groupId: string, group: DomainGroup): Promise<DomainGroup> => {
-      return this.request<DomainGroup>(`domain-groups/${groupId}`, {
+      return this.request<DomainGroup>(`domain-groups/${resourceIdSegment(groupId, 'groupId')}`, {
         method: 'PATCH',
         body: group,
       });
@@ -884,7 +905,7 @@ export class SimplySendWebSetupClient {
      * @returns Success message confirmation.
      */
     delete: async (groupId: string): Promise<{ message: string }> => {
-      return this.request<{ message: string }>(`domain-groups/${groupId}`, {
+      return this.request<{ message: string }>(`domain-groups/${resourceIdSegment(groupId, 'groupId')}`, {
         method: 'DELETE',
       });
     },
@@ -1006,7 +1027,7 @@ export class SimplySendWebSetupClient {
       if (!subscriptionGroupId) {
         throw new SimplySendValidationError('Subscription Group ID (subscriptionGroupId) is required', 'subscriptionGroupId');
       }
-      return this.request<GetSubscriptionGroupResponse>(`contacts/subscription-groups/${subscriptionGroupId}`);
+      return this.request<GetSubscriptionGroupResponse>(`contacts/subscription-groups/${resourceIdSegment(subscriptionGroupId, 'subscriptionGroupId')}`);
     },
 
     /**
@@ -1034,7 +1055,7 @@ export class SimplySendWebSetupClient {
       if (!subscriptionGroupId) {
         throw new SimplySendValidationError('Subscription Group ID (subscriptionGroupId) is required', 'subscriptionGroupId');
       }
-      return this.request<UpdateSubscriptionGroupResponse>(`contacts/subscription-groups/${subscriptionGroupId}`, {
+      return this.request<UpdateSubscriptionGroupResponse>(`contacts/subscription-groups/${resourceIdSegment(subscriptionGroupId, 'subscriptionGroupId')}`, {
         method: 'PATCH',
         body: group,
       });
@@ -1049,7 +1070,7 @@ export class SimplySendWebSetupClient {
       if (!subscriptionGroupId) {
         throw new SimplySendValidationError('Subscription Group ID (subscriptionGroupId) is required', 'subscriptionGroupId');
       }
-      return this.request<DeleteSubscriptionGroupResponse>(`contacts/subscription-groups/${subscriptionGroupId}`, {
+      return this.request<DeleteSubscriptionGroupResponse>(`contacts/subscription-groups/${resourceIdSegment(subscriptionGroupId, 'subscriptionGroupId')}`, {
         method: 'DELETE',
       });
     },
@@ -1080,7 +1101,7 @@ export class SimplySendWebSetupClient {
         if (query.isActive !== undefined) queryParams.isActive = String(query.isActive);
         if (query.cursor !== undefined) queryParams.cursor = query.cursor;
       }
-      return this.request<ListSubscribersResponse>(`contacts/subscription-groups/${subscriptionGroupId}/subscriptions`, {
+      return this.request<ListSubscribersResponse>(`contacts/subscription-groups/${resourceIdSegment(subscriptionGroupId, 'subscriptionGroupId')}/subscriptions`, {
         query: queryParams,
       });
     },
@@ -1098,7 +1119,7 @@ export class SimplySendWebSetupClient {
       if (!subscriber.email && !subscriber.contactIdentifier && !subscriber.phone) {
         throw new SimplySendValidationError('Subscriber identifier (email, phone, or contactIdentifier) is required', 'subscriber');
       }
-      return this.request<AddSubscriberResponse>(`contacts/subscription-groups/${subscriptionGroupId}/subscriptions`, {
+      return this.request<AddSubscriberResponse>(`contacts/subscription-groups/${resourceIdSegment(subscriptionGroupId, 'subscriptionGroupId')}/subscriptions`, {
         method: 'POST',
         body: subscriber,
       });
@@ -1121,7 +1142,7 @@ export class SimplySendWebSetupClient {
         throw new SimplySendValidationError('Contact identifier must be a secure hashed value (e.g. \'email_md5\' or \'phone_md5\')', 'contactIdentifier');
       }
       return this.request<SubscriberResponse>(
-        `contacts/subscription-groups/${subscriptionGroupId}/subscriptions/${encodeURIComponent(contactIdentifier)}`
+        `contacts/subscription-groups/${resourceIdSegment(subscriptionGroupId, 'subscriptionGroupId')}/subscriptions/${encodeURIComponent(contactIdentifier)}`
       );
     },
 
@@ -1147,7 +1168,7 @@ export class SimplySendWebSetupClient {
         throw new SimplySendValidationError('Contact identifier must be a secure hashed value (e.g. \'email_md5\' or \'phone_md5\')', 'contactIdentifier');
       }
       return this.request<AddSubscriberResponse>(
-        `contacts/subscription-groups/${subscriptionGroupId}/subscriptions/${encodeURIComponent(contactIdentifier)}`,
+        `contacts/subscription-groups/${resourceIdSegment(subscriptionGroupId, 'subscriptionGroupId')}/subscriptions/${encodeURIComponent(contactIdentifier)}`,
         {
           method: 'PATCH',
           body: subscriber,
@@ -1172,7 +1193,7 @@ export class SimplySendWebSetupClient {
         throw new SimplySendValidationError('Contact identifier must be a secure hashed value (e.g. \'email_md5\' or \'phone_md5\')', 'contactIdentifier');
       }
       return this.request<DeleteSubscriberResponse>(
-        `contacts/subscription-groups/${subscriptionGroupId}/subscriptions/${encodeURIComponent(contactIdentifier)}`,
+        `contacts/subscription-groups/${resourceIdSegment(subscriptionGroupId, 'subscriptionGroupId')}/subscriptions/${encodeURIComponent(contactIdentifier)}`,
         {
           method: 'DELETE',
         }
@@ -1207,7 +1228,7 @@ export class SimplySendWebSetupClient {
      * @returns The EmailTemplate configuration.
      */
     get: async (templateId: string): Promise<EmailTemplate> => {
-      return this.request<EmailTemplate>(`templates/${templateId}`);
+      return this.request<EmailTemplate>(`templates/${resourceIdSegment(templateId, 'templateId')}`);
     },
 
     /**
@@ -1229,7 +1250,7 @@ export class SimplySendWebSetupClient {
      * @returns The updated EmailTemplate object.
      */
     update: async (templateId: string, template: EmailTemplate): Promise<EmailTemplate> => {
-      return this.request<EmailTemplate>(`templates/${templateId}`, {
+      return this.request<EmailTemplate>(`templates/${resourceIdSegment(templateId, 'templateId')}`, {
         method: 'PATCH',
         body: template,
       });
@@ -1241,7 +1262,7 @@ export class SimplySendWebSetupClient {
      * @returns Success message confirmation.
      */
     delete: async (templateId: string): Promise<{ message: string }> => {
-      return this.request<{ message: string }>(`templates/${templateId}`, {
+      return this.request<{ message: string }>(`templates/${resourceIdSegment(templateId, 'templateId')}`, {
         method: 'DELETE',
       });
     },
@@ -1268,7 +1289,7 @@ export class SimplySendWebSetupClient {
      * @returns The Webhook configuration.
      */
     get: async (webhookId: string): Promise<Webhook> => {
-      return this.request<Webhook>(`webhooks/${webhookId}`);
+      return this.request<Webhook>(`webhooks/${resourceIdSegment(webhookId, 'webhookId')}`);
     },
 
     /**
@@ -1290,7 +1311,7 @@ export class SimplySendWebSetupClient {
      * @returns The updated Webhook configuration.
      */
     update: async (webhookId: string, webhook: Webhook): Promise<Webhook> => {
-      return this.request<Webhook>(`webhooks/${webhookId}`, {
+      return this.request<Webhook>(`webhooks/${resourceIdSegment(webhookId, 'webhookId')}`, {
         method: 'PATCH',
         body: webhook,
       });
@@ -1302,7 +1323,7 @@ export class SimplySendWebSetupClient {
      * @returns Success message confirmation.
      */
     delete: async (webhookId: string): Promise<{ message: string }> => {
-      return this.request<{ message: string }>(`webhooks/${webhookId}`, {
+      return this.request<{ message: string }>(`webhooks/${resourceIdSegment(webhookId, 'webhookId')}`, {
         method: 'DELETE',
       });
     },
@@ -1337,7 +1358,7 @@ export class SimplySendWebSetupClient {
      * @returns A response containing the compliance template.
      */
     get: async (templateId: string): Promise<ComplianceTemplateResponse> => {
-      return this.request<ComplianceTemplateResponse>(`compliance-templates/${templateId}`);
+      return this.request<ComplianceTemplateResponse>(`compliance-templates/${resourceIdSegment(templateId, 'templateId')}`);
     },
 
     /**
@@ -1359,7 +1380,7 @@ export class SimplySendWebSetupClient {
      * @returns A response containing the updated compliance template.
      */
     update: async (templateId: string, template: ComplianceTemplate): Promise<ComplianceTemplateResponse> => {
-      return this.request<ComplianceTemplateResponse>(`compliance-templates/${templateId}`, {
+      return this.request<ComplianceTemplateResponse>(`compliance-templates/${resourceIdSegment(templateId, 'templateId')}`, {
         method: 'PATCH',
         body: template,
       });
@@ -1371,7 +1392,7 @@ export class SimplySendWebSetupClient {
      * @returns A response containing the success message.
      */
     delete: async (templateId: string): Promise<DeleteComplianceTemplateResponse> => {
-      return this.request<DeleteComplianceTemplateResponse>(`compliance-templates/${templateId}`, {
+      return this.request<DeleteComplianceTemplateResponse>(`compliance-templates/${resourceIdSegment(templateId, 'templateId')}`, {
         method: 'DELETE',
       });
     },

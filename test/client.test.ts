@@ -110,6 +110,7 @@ test('SimplySendTransactionalClient', async (t) => {
   await t.test('should send only file details to attachment authorization', async () => {
     const client = new SimplySendTransactionalClient({ accountId: 'acc_123', apiKey: 'key_123' });
     const fetchMock = mock.fn(async (url: any, options: any) => {
+      assert.strictEqual(options.redirect, 'error');
       if (String(url).endsWith('/attachments')) {
         const body = JSON.parse(options.body);
         assert.ok(options.signal instanceof AbortSignal);
@@ -137,6 +138,28 @@ test('SimplySendTransactionalClient', async (t) => {
     } finally {
       mock.restoreAll();
     }
+  });
+
+  await t.test('rejects insecure attachment upload URLs without including them in the error', async (t) => {
+    const client = new SimplySendTransactionalClient({ accountId: 'acc_123', apiKey: 'key_123' });
+    const uploadUrls = ['http://upload.test/file', 'https://user:password@upload.test/file'];
+    const fetchMock = t.mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify({ data: {
+      attachmentSubmissionId: 'sub_1',
+      attachmentUploads: [{ uploadUrl: uploadUrls.shift(), requiredHeaders: {} }],
+    } }), { status: 200 }));
+    const payload = {
+      to: 'to@test.com', from: 'sender@test.com', subject: 'test', html: 'Hello',
+      attachments: [{ name: 'file.pdf', contentType: 'application/pdf', content: Buffer.alloc(2 * 1024 * 1024) }],
+    };
+
+    for (let attempt = 0; attempt < 2; attempt++) {
+      await assert.rejects(() => client.email.send(payload), {
+        name: 'SimplySendError',
+        message: 'Attachment authorization returned an invalid upload URL',
+      });
+    }
+    assert.strictEqual(fetchMock.mock.callCount(), 2);
+    assert.ok(fetchMock.mock.calls.every(call => String(call.arguments[0]).endsWith('/attachments')));
   });
 
   await t.test('should send transactional email with headers and encode Buffer attachments to base64', async () => {
@@ -977,7 +1000,8 @@ test('regional clients use the matching endpoint and preserve explicit baseUrl o
     for (const region of ['us', 'au', 'ca', 'eu'] as const) {
       const origin = (api: string) => region === 'us' ? `https://${api}.simplysend.email` : `https://${region}-${api}.simplysend.dev`;
       const urls: string[] = [];
-      global.fetch = (async (url: any) => {
+      global.fetch = (async (url: string, options: RequestInit) => {
+        assert.strictEqual(options.redirect, 'error');
         urls.push(String(url));
         return new Response(JSON.stringify({ success: true, data: [] }), { status: 200 });
       }) as any;
@@ -996,6 +1020,15 @@ test('regional clients use the matching endpoint and preserve explicit baseUrl o
   } finally {
     global.fetch = originalFetch;
   }
+});
+
+test('Web Setup rejects resource IDs that are not a single path segment', async (t) => {
+  const client = new SimplySendWebSetupClient({ accountId: 'account', apiKey: 'key' });
+  const fetchMock = t.mock.method(globalThis, 'fetch', async () => new Response('{}'));
+  await assert.rejects(() => client.domains.get('..'), { name: 'SimplySendValidationError', field: 'domainId' });
+  await assert.rejects(() => client.webhooks.delete('group/item'), { name: 'SimplySendValidationError', field: 'webhookId' });
+  await assert.rejects(() => client.complianceTemplates.get('template?query'), { name: 'SimplySendValidationError', field: 'templateId' });
+  assert.strictEqual(fetchMock.mock.callCount(), 0);
 });
 
 test('regional domain use cases retain public IDs and support the array convenience method', async () => {

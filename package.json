@@ -41,9 +41,14 @@
   "devDependencies": {
     "@types/node": "^25.9.2",
     "ts-node": "^10.9.2",
-    "tsup": "^6.5.0",
+    "tsup": "^8.5.1",
     "tsx": "^4.22.4",
     "typescript": "^5.9.3"
+  },
+  "overrides": {
+    "tsup": {
+      "esbuild": "^0.28.1"
+    }
   },
   "engines": {
     "node": ">=22.0.0"
