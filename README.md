@@ -24,6 +24,16 @@
 - **Strongly Typed**: Full TypeScript support with detailed interfaces.
 - **Smart Attachments**: Pass raw Node.js `Buffer` objects; the SDK sends small messages inline and handles the upload steps for larger transactional emails automatically.
 
+## Legal Policies
+
+Use of the SimplySend API and SDK is subject to the [Terms of Service](https://simplysend.email/terms), [Privacy Policy](https://simplysend.email/privacy), [Acceptable Use Policy](https://simplysend.email/acceptable-use), and [Cookie Policy](https://simplysend.email/cookie-policy).
+
+For AWS Marketplace purchase, account linking, and billing setup, see the [AWS Marketplace integration guide](https://simplysend.email/docs/guide/aws). For email event definitions, see the [Email Events guide](https://simplysend.email/docs/guide/email-events) or the [SDK event reference](docs/email-events.md).
+
+For HTTP error status codes, API error codes, and recommended remedies, see [API errors and remedies](docs/api-errors.md) or the canonical [online API Error Codes reference](https://simplysend.email/docs/api/errors).
+
+Recipient engagement IP addresses are kept internal and are omitted from customer email-event responses and webhook payloads.
+
 ## Installation
 
 ```bash
@@ -50,13 +60,13 @@ npm install simplysend@^6.0.0
 
 If you call WAPI directly rather than through this SDK, update the following request methods:
 
-| Operation | v5 and earlier | v6 |
-| --- | --- | --- |
-| Create domain | `PUT /web-setup/domains` | `POST /web-setup/domains` |
-| Update a domain group | `PUT` | `PATCH` |
-| Update a contact | `PUT` | `PATCH` |
-| Update a subscription group or subscription | `PUT` | `PATCH` |
-| Update a template, compliance template, or webhook | `PUT` | `PATCH` |
+| Operation                                          | v5 and earlier           | v6                        |
+| -------------------------------------------------- | ------------------------ | ------------------------- |
+| Create domain                                      | `PUT /web-setup/domains` | `POST /web-setup/domains` |
+| Update a domain group                              | `PUT`                    | `PATCH`                   |
+| Update a contact                                   | `PUT`                    | `PATCH`                   |
+| Update a subscription group or subscription        | `PUT`                    | `PATCH`                   |
+| Update a template, compliance template, or webhook | `PUT`                    | `PATCH`                   |
 
 The existing SDK method names are unchanged. Update the package version; the SDK sends the correct v6 method automatically.
 
@@ -66,7 +76,7 @@ await client.domains.verifyClickTracking(domainId);
 
 await client.domains.configureInboundEmail(domainId, {
   enabled: true,
-  inboxSubdomain: 'inbound',
+  inboxSubdomain: "inbound",
 });
 await client.domains.verifyInboundEmail(domainId);
 ```
@@ -75,6 +85,18 @@ await client.domains.verifyInboundEmail(domainId);
 
 ## Client Initialization
 
+All three clients support an optional `region`: `us` (United States East), `au` (Australia Sydney), `ca` (Canada Central), or `eu` (Europe Frankfurt). Use credentials created in that region. Omitting it preserves the existing U.S. endpoints; an explicit `baseUrl` takes precedence.
+
+```typescript
+const client = new SimplySendTransactionalClient({
+  accountId: process.env.SIMPLYSEND_ACCOUNT_ID!,
+  apiKey: process.env.SIMPLYSEND_API_KEY!,
+  region: 'au',
+});
+```
+
+Each region requires a separate account and setup. Some domain DNS records may be reusable, but most need to be added or updated. Contact support before migrating. See [regions, API endpoints, data handling, and migration](docs/regions.md), including `baseUrl` instructions for SDK releases that predate the region option.
+
 To connect to SimplySend, you will initialize the specialized client class corresponding to the API features you need. Each constructor requires your **Account ID** and the respective **API Key** (retrieved from the **Settings** page in your SimplySend Dashboard).
 
 ### 1. SimplySendTransactionalClient
@@ -82,11 +104,11 @@ To connect to SimplySend, you will initialize the specialized client class corre
 Used to send transactional emails (OTPs, receipts, alerts).
 
 ```typescript
-import { SimplySendTransactionalClient } from 'simplysend';
+import { SimplySendTransactionalClient } from "simplysend";
 
 const client = new SimplySendTransactionalClient({
-  accountId: 'ss_acc_123456',
-  apiKey: 'ss_api_key_abcdef'
+  accountId: "ss_acc_123456",
+  apiKey: "ss_api_key_abcdef",
 });
 ```
 
@@ -95,11 +117,11 @@ const client = new SimplySendTransactionalClient({
 Used to send newsletters or marketing campaigns.
 
 ```typescript
-import { SimplySendMarketingClient } from 'simplysend';
+import { SimplySendMarketingClient } from "simplysend";
 
 const client = new SimplySendMarketingClient({
-  accountId: 'ss_acc_123456',
-  apiKey: 'ss_api_key_abcdef'
+  accountId: "ss_acc_123456",
+  apiKey: "ss_api_key_abcdef",
 });
 ```
 
@@ -108,11 +130,11 @@ const client = new SimplySendMarketingClient({
 Used for resource management (domains, templates, subscribers, webhooks).
 
 ```typescript
-import { SimplySendWebSetupClient } from 'simplysend';
+import { SimplySendWebSetupClient } from "simplysend";
 
 const client = new SimplySendWebSetupClient({
-  accountId: 'ss_acc_123456',
-  apiKey: 'ss_api_key_abcdef'
+  accountId: "ss_acc_123456",
+  apiKey: "ss_api_key_abcdef",
 });
 ```
 
@@ -137,43 +159,165 @@ With a fallback selected:
 
 For example, with Windows-1252 selected, an unlabelled CP1252 subject uses that fallback while a body declaring `charset=UTF-8` still uses UTF-8. Settings can take up to 65 minutes to reach new SMTP connections; reconnect before retesting. A fallback cannot correct an explicitly wrong charset or recover characters already replaced with literal question marks at the source. See [SMTP encoding troubleshooting](https://simplysend.email/docs/guide/smtp#encoding-troubleshooting) for the complete recovery steps and MIME examples.
 
+## Sandbox Testing
+
+Use a Sandbox workspace to test your integration without sending external email or affecting live sender reputation. Sandbox uses the same `SimplySendTransactionalClient`, `SimplySendMarketingClient`, endpoints, and SMTP relay as a Live workspace; initialize the SDK with credentials created in the sandbox workspace. The Transactional API endpoint is `https://tapi.simplysend.email/send` and the Marketing API endpoint is `https://mapi.simplysend.email/send`; there is no separate sandbox endpoint.
+
+Set up a Sandbox in nine small steps:
+
+1. In Account, open Workspaces.
+2. Click New Workspace.
+3. Fill in the new workspace form:
+   - Workspace Type: Sandbox
+   - Parent Workspace: an active, paid Live workspace
+   - Workspace Name: a name for your test workspace
+   - Workspace Email: the contact email for this workspace
+4. Click Create Workspace.
+5. Stay in the Live parent workspace. Open Account → Email Credits, choose the Sandbox, and transfer credits to it. This gives the Sandbox workspace credits to send test emails.
+6. Go back to the Workspaces view. Click the Sandbox workspace you created.
+7. After switching to the Sandbox workspace, add a strict test subdomain under a verified domain in the direct Live parent, such as `test.example.com` under `example.com`. It is verified right away. Do not add DNS records.
+8. Create Unsubscribe and Company Address compliance templates with valid HTML. They are approved right away.
+9. Create sandbox API or SMTP credentials. Keep them separate from Live credentials.
+
+The predefined addresses below trigger specific simulated outcomes. Any other valid recipient that passes send validation produces a simulated delivery event. This applies to both API and SMTP sends.
+
+| Recipient                      | Simulated lifecycle                        |
+| ------------------------------ | ------------------------------------------ |
+| `deliver@simplysend.email`     | Send, then Delivery                        |
+| `hard-bounce@simplysend.email` | Send, then permanent Bounce                |
+| `soft-bounce@simplysend.email` | Send, then transient Bounce                |
+| `complain@simplysend.email`    | Send, then Delivery, then Complaint        |
+| `delay@simplysend.email`       | Send, then Delivery delay, then Delivery   |
+| `open@simplysend.email`        | Send, then Delivery, then Open             |
+| `click@simplysend.email`       | Send, then Delivery, then Open, then Click |
+
+```typescript
+import { SimplySendTransactionalClient } from "simplysend";
+
+const sandboxClient = new SimplySendTransactionalClient({
+  accountId: "your_sandbox_workspace_id",
+  apiKey: "your_sandbox_transactional_api_key",
+});
+
+const response = await sandboxClient.email.send({
+  from: "Acme Test <hello@test.example.com>",
+  to: "hard-bounce@simplysend.email",
+  subject: "Sandbox permanent bounce test",
+  html: "<p>This email produces a simulated permanent bounce.</p>{{unsubscribe_email_html}}{{company_address_html}}",
+  text: "This email produces a simulated permanent bounce.",
+});
+
+console.log(response.data);
+```
+
+A sandbox request is acknowledged and marked as simulated after validation passes and its simulation is recorded and submitted for event processing. Transactional responses retain `from`, `totalRecipients`, and recipient details; Marketing responses also retain their `jobId`. Email records and lifecycle events are processed asynchronously. To inspect simulated message content and event sequences, open **Virtual Inbox** in the sandbox workspace at [app.simplysend.email/virtual-inbox](https://app.simplysend.email/virtual-inbox). It is a read-only view of synthetic sandbox messages, not a configurable mailbox. Active webhooks receive the normal lifecycle event with `data.object.simulated: true` and `data.object.environment: "sandbox"`; route those test events away from production automation. Sandbox supports up to 10 API or SMTP sends per workspace per minute. Email content, previews, event history, and related analytics expire after five days and are removed asynchronously.
+
+Sandbox sends consume the Sandbox workspace's own email balance at the applicable Transactional or Marketing rate. A billing owner can transfer credits from the parent workspace before testing. For workspace setup, parent-child rules, members, roles, branding, Live email-event test-data access, billing, Virtual Inbox, and a detailed FAQ, see the [Workspaces guide](https://simplysend.email/docs/guide/workspaces). For API and SMTP examples, webhook assertions, a full test plan, and simulated-delivery limitations, see the [Sandbox Testing guide](https://simplysend.email/docs/guide/sandbox-testing).
+
+---
+
 ### 1. Send a Transactional Email
 
 ```typescript
-import { SimplySendTransactionalClient, SendTransactionalEmailResponse } from 'simplysend';
+import {
+  SimplySendTransactionalClient,
+  SendTransactionalEmailResponse,
+} from "simplysend";
 
 const client = new SimplySendTransactionalClient({
-  accountId: 'ss_acc_123',
-  apiKey: 'ss_api_key_abc'
+  accountId: "ss_acc_123",
+  apiKey: "ss_api_key_abc",
 });
 
 try {
   const response: SendTransactionalEmailResponse = await client.email.send({
-    from: 'Acme Welcome Team <welcome@yourverifieddomain.com>', // Verified domain email with display name
-    to: 'customer@example.com',                     // Valid email or "Display Name <email@example.com>"
-    cc: 'manager@example.com',                      // Optional: CC recipient(s)
-    bcc: 'admin@example.com',                       // Optional: BCC recipient(s)
+    from: "Acme Welcome Team <welcome@yourverifieddomain.com>", // Verified domain email with display name
+    to: "customer@example.com", // Valid email or "Display Name <email@example.com>"
+    cc: "manager@example.com", // Optional: CC recipient(s)
+    bcc: "admin@example.com", // Optional: BCC recipient(s)
     // Note: BCC is mutually exclusive with TO and CC. Use either TO/CC or BCC, not both.
-    subject: 'Welcome!',                            // UTF-8 text, max 998 chars per line
+    subject: "Welcome!", // UTF-8 text, max 998 chars per line
     html: "<h1>Hello, World!</h1><p>Thank you for signing up.</p><br><br><p>{{unsubscribe_email_html}}</p><p>{{company_address_html}}</p>", // Include required compliance markers; standard total email limit: 2 MiB
-    text: 'Hello, World! Thank you for signing up.', // Optional: Plain text version for accessibility
-    replyTo: 'support@yourverifieddomain.com',      // Optional: "Display Name <email@example.com>" or "email@example.com>"
-    enableClickTracking: true,                      // Optional: Boolean for link tracking
-    enableOpenTracking: true,                       // Optional: Boolean for open tracking
+    tag: "billingWorker01", // Optional app/service/device identifier; shown on each event. Never include personal or sensitive information.
+    text: "Hello, World! Thank you for signing up.", // Optional: Plain text version for accessibility
+    replyTo: "support@yourverifieddomain.com", // Optional: "Display Name <email@example.com>" or "email@example.com>"
+    enableClickTracking: true, // Optional: Boolean for link tracking
+    enableOpenTracking: true, // Optional: Boolean for open tracking
     attachments: [
       {
-        name: 'invoice.pdf',                        // File name with extension
-        contentType: 'application/pdf',             // MIME type (PDF, PNG, JPG, CSV, DOCX)
-        content: Buffer.from('PDF content here...'), // Automatically encoded to base64 by SDK
-      }
-    ]
+        name: "invoice.pdf", // File name with extension
+        contentType: "application/pdf", // MIME type (PDF, PNG, JPG, CSV, DOCX)
+        content: Buffer.from("PDF content here..."), // Automatically encoded to base64 by SDK
+      },
+    ],
   });
 
-  console.log('Transactional email sent. Message ID:', response.data?.messageId);
+  for (const recipient of response.data?.recipients ?? []) {
+    console.log(recipient.email, recipient.emailId, recipient.messageId);
+  }
 } catch (error) {
-  console.error('Failed to send email:', error.message);
+  console.error("Failed to send email:", error.message);
 }
 ```
+
+Transactional send responses include an `emailId` for sent and pending recipients. A failed entry in a partial response may lack an ID. Use an email ID to find the record in Email Events, and do not resubmit an accepted request. The recipient's provider `messageId` may become available when the provider accepts the email. See [email send retries](docs/email-send-retries.md).
+
+A successful response can have `status: "partial"` when recipient outcomes differ. Check each recipient's `status`: `sent`, `suppressed`, or `failed`. Suppressed recipients do not have a provider message ID. When every recipient is suppressed, the API returns an error whether Simply Send or the provider reported the suppression.
+
+`totalRecipients` retains its existing processed-recipient count and may differ from the recipient list length for mixed outcomes. Some incomplete sends return an error instead of a successful partial response; server errors may omit recipient details.
+
+For example, a successful send with one suppressed recipient can return:
+
+```json
+{
+  "success": true,
+  "data": {
+    "message": "Email processed with mixed recipient outcomes",
+    "from": "sender@yourdomain.com",
+    "totalRecipients": 1,
+    "status": "partial",
+    "recipients": [
+      { "email": "recipient@example.com", "role": "to", "status": "sent", "emailId": "email_123_abc", "messageId": "provider-message-id" },
+      { "email": "blocked@example.com", "role": "cc", "status": "suppressed", "emailId": "email_1234567890_def456" }
+    ]
+  }
+}
+```
+
+When an eligible error is accepted for automatic retry, the response is pending:
+
+```json
+{
+  "success": true,
+  "data": {
+    "message": "Email accepted for retry processing",
+    "from": "sender@yourdomain.com",
+    "totalRecipients": 1,
+    "status": "pending",
+    "retryStatus": "retry_scheduled",
+    "recipients": [{ "email": "recipient@example.com", "role": "to", "status": "pending", "emailId": "email_123_abc" }]
+  }
+}
+```
+
+Manual review uses `retryStatus: "awaiting_review"`. If all recipients are suppressed, the API responds with HTTP 400 and an error such as:
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "ALL_RECIPIENTS_SUPPRESSED",
+    "message": "All recipients are suppressed. Email attempt failed - recipients are suppressed (invalid, bounced, complaint, etc). Remove from your senders list or contact support to re-enable. This is counted in email usage.",
+    "details": {
+      "suppressedRecipients": [{ "email": "blocked@example.com", "reason": "Unknown reason", "bounceType": null, "diagnosticCode": null }],
+      "messageId": null,
+      "countedTowardsQuota": true
+    }
+  }
+}
+```
+
+The SDK throws `SimplySendHttpError` for unsuccessful HTTP responses; inspect the error for the API response.
 
 #### Large transactional attachments (up to 40 MB final email)
 
@@ -188,40 +332,67 @@ An approved limit can be up to **40 MB (40,000,000 bytes) for the final email**,
 For marketing sends, the HTML body, plain-text body, and subject share a combined limit of **512 KiB (524,288 bytes)**. Leave room for personalization, compliance content, and tracking added during processing. Attachments are not supported; do not include an `attachments` field in a marketing send request.
 
 ```typescript
-import { SimplySendMarketingClient, SendMarketingEmailResponse } from 'simplysend';
+import {
+  SimplySendMarketingClient,
+  SendMarketingEmailResponse,
+} from "simplysend";
 
 const client = new SimplySendMarketingClient({
-  accountId: 'ss_acc_123',
-  apiKey: 'ss_api_key_xyz'
+  accountId: "ss_acc_123",
+  apiKey: "ss_api_key_xyz",
 });
 
 try {
   const response: SendMarketingEmailResponse = await client.email.send({
-    from: 'newsletter@yourverifieddomain.com',
-    to: 'subscriber@example.com',
+    from: "newsletter@yourverifieddomain.com",
+    to: "subscriber@example.com",
     // Note: BCC and CC are not supported for marketing emails. Use the "to" field only.
-    subject: 'June Newsletter',
-    html: '<h1>Our monthly updates</h1><p>Here is what is new...</p>{{company_address_html}}{{unsubscribe_email_html}}',
-    subscriptionGroupId: 'sub_group_123', // Required
-    campaignId: 'camp_abc_456',           // Optional campaign tracking
+    subject: "June Newsletter",
+    html: "<h1>Our monthly updates</h1><p>Here is what is new...</p><br><br><p>{{unsubscribe_email_html}}</p><p>{{company_address_html}}</p>",
+    subscriptionGroupId: "sub_group_123", // Required
+    campaignId: "camp_abc_456", // Optional campaign tracking
+    tag: "billingWorker01", // Optional app/service/device identifier; shown on each event. Never include personal or sensitive information.
     enableClickTracking: true,
     enableOpenTracking: true,
   });
 
-  console.log('Marketing email sent. Message ID:', response.data?.messageId);
+  console.log("Status:", response.data?.status);
+  if (response.data?.jobId) console.log("Queued job ID:", response.data.jobId);
+  for (const recipient of response.data?.recipients ?? []) console.log(recipient.email, recipient.emailId);
 } catch (error) {
-  console.error('Failed to send marketing email:', error.message);
+  console.error("Failed to send marketing email:", error.message);
+}
+```
+
+Successful marketing responses include `data.jobId`. Email Events records created for the same tracked request share that job ID, including suppressed or failed records. Tracked errors include it in `error.details.jobId`. Errors before tracking may lack a job ID. When some recipients are queued and others are suppressed, the response is `partial` with a status for each recipient. Ordinary queued recipients may omit `emailId`. When a request is accepted for retry or review, it keeps the job ID and includes an `emailId` for each pending recipient. Do not resubmit an accepted request.
+
+Example marketing response with mixed recipient outcomes:
+
+```json
+{
+  "success": true,
+  "data": {
+    "message": "Marketing email queued for processing",
+    "jobId": "job_1234567890_abc",
+    "status": "partial",
+    "from": "marketing@yourdomain.com",
+    "totalRecipients": 1,
+    "recipients": [
+      { "email": "subscriber@example.com", "role": "to", "status": "queued" },
+      { "email": "blocked@example.com", "role": "to", "status": "suppressed", "emailId": "email_1234567890_def456" }
+    ]
+  }
 }
 ```
 
 ### 3. Manage Web Setup Resources (Domains, Contacts, Subscription Groups, Subscribers)
 
 ```typescript
-import { SimplySendWebSetupClient } from 'simplysend';
+import { SimplySendWebSetupClient } from "simplysend";
 
 const client = new SimplySendWebSetupClient({
-  accountId: 'ss_acc_123',
-  apiKey: 'ss_api_key_789'
+  accountId: "ss_acc_123",
+  apiKey: "ss_api_key_789",
 });
 
 // 1. Add a domain to verify
@@ -230,10 +401,10 @@ const transactional = useCases.find(item => item.useCase === 'tx' && item.canSen
 if (!transactional) throw new Error('Transactional domain setup is unavailable in this region');
 
 const newDomain = await client.domains.create({
-  domain: 'mycompany.com',
-  useCaseId: transactional.id
+  domain: "mycompany.com",
+  useCaseId: transactional.id,
 });
-console.log('Verification records:', newDomain.dnsRecords);
+console.log("Verification records:", newDomain.dnsRecords);
 // Publish those records, then verify the domain. If the apex already has an SPF
 // TXT from Google Workspace, Microsoft 365, or another provider, merge Simply Send
 // into that record — do not add a second v=spf1 TXT.
@@ -257,40 +428,44 @@ console.log('Verification records:', newDomain.dnsRecords);
 // 2. Create a Contact profile globally in the Contacts Directory
 // Note: Contacts must exist globally before they can be subscribed to groups.
 const contactResponse = await client.contacts.createContact({
-  email: 'alice.smith@example.com',
-  firstName: 'Alice',
-  lastName: 'Smith',
-  phone: '+1234567890',
-  globalStatus: 'active',
-  consentMethod: 'single_opt_in',
-  consentDetails: 'User checked physical agreement box during customer onboarding'
+  email: "alice.smith@example.com",
+  firstName: "Alice",
+  lastName: "Smith",
+  phone: "+1234567890",
+  globalStatus: "active",
+  consentMethod: "single_opt_in",
+  consentDetails:
+    "User checked physical agreement box during customer onboarding",
 });
-console.log('Contact created:', contactResponse.data.contact);
+console.log("Contact created:", contactResponse.data.contact);
 
 // 3. Create a Subscription Group (audience list)
 const groupResponse = await client.contacts.createSubscriberGroup({
-  name: 'Newsletter List',
-  description: 'Monthly updates newsletter list'
+  name: "Newsletter List",
+  description: "Monthly updates newsletter list",
 });
 const subscriptionGroupId = groupResponse.data.group.subscriptionGroupId!;
-console.log('Group created:', groupResponse.data.group);
+console.log("Group created:", groupResponse.data.group);
 
 // 4. Subscribe the contact to the group list
-const subscriptionResponse = await client.contacts.addSubscriber(subscriptionGroupId, {
-  email: 'new-user@example.com',
-  isActive: true,
-  consentMethod: 'single_opt_in',
-  consentDetails: 'Footer newsletter subscription form'
-});
-console.log('Subscribed to group:', subscriptionResponse.data.subscriber);
+const subscriptionResponse = await client.contacts.addSubscriber(
+  subscriptionGroupId,
+  {
+    email: "new-user@example.com",
+    isActive: true,
+    consentMethod: "single_opt_in",
+    consentDetails: "Footer newsletter subscription form",
+  },
+);
+console.log("Subscribed to group:", subscriptionResponse.data.subscriber);
 
 // 5. Register a Webhook to subscribe to inbound email received events
 const newWebhook = await client.webhooks.create({
-  url: 'https://your-server.com/webhooks/simply-send',
-  events: ['email_received'],
-  description: 'Webhook to receive inbound support emails'
+  url: "https://your-server.com/webhooks/simply-send",
+  events: ["email_received"],
+  description: "Webhook to receive inbound support emails",
 });
-console.log('Webhook created successfully with ID:', newWebhook.webhookId);
+console.log("Webhook created successfully with ID:", newWebhook.webhookId);
 ```
 
 ---
@@ -299,10 +474,10 @@ console.log('Webhook created successfully with ID:', newWebhook.webhookId);
 
 When initializing, each client class expects exactly the same configuration properties:
 
-| Property | Type | Required | Description |
-| :--- | :--- | :--- | :--- |
-| `accountId` | `string` | **Yes** | Your unique SimplySend Account ID, found on the Account page of the [SimplySend website](https://app.simplysend.email/account). |
-| `apiKey` | `string` | **Yes** | The SimplySend API Key for authentication, found on the API Keys page of the [SimplySend website](https://app.simplysend.email/api-keys). |
+| Property    | Type     | Required | Description                                                                                                                               |
+| :---------- | :------- | :------- | :---------------------------------------------------------------------------------------------------------------------------------------- |
+| `accountId` | `string` | **Yes**  | Your unique SimplySend Account ID, found on the Account page of the [SimplySend website](https://app.simplysend.email/account).           |
+| `apiKey`    | `string` | **Yes**  | The SimplySend API Key for authentication, found on the API Keys page of the [SimplySend website](https://app.simplysend.email/api-keys). |
 
 ---
 
@@ -311,35 +486,39 @@ When initializing, each client class expects exactly the same configuration prop
 The SDK exposes descriptive error classes to help you debug integration issues:
 
 ```typescript
-import { SimplySendTransactionalClient, SimplySendHttpError, SimplySendValidationError } from 'simplysend';
+import {
+  SimplySendTransactionalClient,
+  SimplySendHttpError,
+  SimplySendValidationError,
+} from "simplysend";
 
 try {
   // 1. Instantiation validation (throws locally)
   const client = new SimplySendTransactionalClient({
-    accountId: '', // Throws validation error locally
-    apiKey: 'ss_api_key_...'
+    accountId: "", // Throws validation error locally
+    apiKey: "ss_api_key_...",
   });
 
   // 2. Request parameter validation (throws locally)
   await client.email.send({
-    from: 'sender@domain.com',
-    to: '', // Throws validation error locally
-    subject: 'Hello',
-    html: '...'
+    from: "sender@domain.com",
+    to: "", // Throws validation error locally
+    subject: "Hello",
+    html: "...",
   });
 } catch (error) {
   if (error instanceof SimplySendValidationError) {
     // Local validation failed (field check did not hit the network)
-    console.error('Validation failed on field:', error.field); // e.g. "accountId", "to"
-    console.error('Message:', error.message);
+    console.error("Validation failed on field:", error.field); // e.g. "accountId", "to"
+    console.error("Message:", error.message);
   } else if (error instanceof SimplySendHttpError) {
     // API server responded with a non-2xx status code
-    console.error('HTTP Status:', error.statusCode); // e.g. 403, 400
-    console.error('Error Code:', error.reasonCode); // e.g. "SENDING_PAUSED"
-    console.error('Message:', error.message);
+    console.error("HTTP Status:", error.statusCode); // e.g. 403, 400
+    console.error("Error Code:", error.reasonCode); // e.g. "SENDING_PAUSED"
+    console.error("Message:", error.message);
   } else {
     // Generic connection/network failure
-    console.error('Network/Request Error:', error.message);
+    console.error("Network/Request Error:", error.message);
   }
 }
 ```
@@ -354,10 +533,10 @@ To send a BCC-only email (no visible TO or CC recipients), provide only the `bcc
 
 ```typescript
 const response = await client.email.send({
-  from: 'sender@yourdomain.com',
-  bcc: 'recipient@example.com',
-  subject: 'Subject',
-  html: '<p>Email content</p>'
+  from: "sender@yourdomain.com",
+  bcc: "recipient@example.com",
+  subject: "Subject",
+  html: "<p>Email content</p>",
 });
 ```
 
@@ -368,11 +547,11 @@ The SDK enforces that BCC is mutually exclusive with TO and CC. You cannot use B
 ```typescript
 // This will throw a SimplySendValidationError
 await client.email.send({
-  from: 'sender@yourdomain.com',
-  to: 'to@example.com',
-  bcc: 'bcc@example.com',  // ❌ Error: BCC cannot be used with TO
-  subject: 'Subject',
-  html: '<p>Email content</p>'
+  from: "sender@yourdomain.com",
+  to: "to@example.com",
+  bcc: "bcc@example.com", // ❌ Error: BCC cannot be used with TO
+  subject: "Subject",
+  html: "<p>Email content</p>",
 });
 ```
 
@@ -382,10 +561,10 @@ You can pass an array of BCC recipients:
 
 ```typescript
 const response = await client.email.send({
-  from: 'sender@yourdomain.com',
-  bcc: ['bcc1@example.com', 'bcc2@example.com'],
-  subject: 'Subject',
-  html: '<p>Email content</p>'
+  from: "sender@yourdomain.com",
+  bcc: ["bcc1@example.com", "bcc2@example.com"],
+  subject: "Subject",
+  html: "<p>Email content</p>",
 });
 ```
 
@@ -406,20 +585,20 @@ Always use the `to` field for marketing emails:
 ```typescript
 // ✅ Correct - Marketing email with TO only
 await marketingClient.email.send({
-  from: 'newsletter@yourdomain.com',
-  to: 'subscriber@example.com',
-  subject: 'Newsletter',
-  html: '<p>Content</p>',
-  subscriptionGroupId: 'group_123'
+  from: "newsletter@yourdomain.com",
+  to: "subscriber@example.com",
+  subject: "Newsletter",
+  html: "<p>Content</p>",
+  subscriptionGroupId: "group_123",
 });
 
 // ❌ Error - BCC not supported for marketing emails
 await marketingClient.email.send({
-  from: 'newsletter@yourdomain.com',
-  bcc: 'bcc@example.com',  // Will throw validation error
-  subject: 'Newsletter',
-  html: '<p>Content</p>',
-  subscriptionGroupId: 'group_123'
+  from: "newsletter@yourdomain.com",
+  bcc: "bcc@example.com", // Will throw validation error
+  subject: "Newsletter",
+  html: "<p>Content</p>",
+  subscriptionGroupId: "group_123",
 });
 ```
 
@@ -427,7 +606,7 @@ await marketingClient.email.send({
 
 Before sending, publish the DNS records returned by `domains.create` and verify the domain in the dashboard. A domain may have only one SPF TXT record. If Google Workspace, Microsoft 365, or another provider already published SPF, merge Simply Send into that record — do not add a second `v=spf1` line.
 
-Domain API responses use provider-neutral verification fields and omit internal provider identifiers and routing metadata. DNS record names and values remain exact because they are required to configure your domain; use the values returned for your domain rather than copying sample targets.
+Domain API responses include the DNS records needed to configure your domain. Documentation examples illustrate common record formats; after creating a domain, use the actual DNS records returned for that domain because targets can vary by region.
 
 - [SPF setup guide](https://simplysend.email/docs/guide/domain-verification/spf)
 - [How to set up your SPF record correctly](https://simplysend.email/blog/setup-spf-record)

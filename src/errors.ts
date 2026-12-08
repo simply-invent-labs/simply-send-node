@@ -30,7 +30,11 @@ export interface SimplySendApiErrorResponse {
   error?: string | {
     code?: string;
     message?: string;
-    details?: Array<{ field: string; message: string }>;
+    details?: Array<{ field: string; message: string }> | {
+      /** Job ID for a tracked marketing request. */
+      jobId?: string;
+      [key: string]: unknown;
+    };
   };
   message?: string;
   reasonCode?: string;

@@ -4,6 +4,7 @@ import {
   SimplySendTransactionalConfig,
   SimplySendMarketingConfig,
   SimplySendWebSetupConfig,
+  SimplySendRegion,
   SendTransactionalEmailRequest,
   SendTransactionalEmailResponse,
   SendMarketingEmailResponse,
@@ -44,6 +45,15 @@ import {
   InvestigateRecipientRequest,
   InvestigateRecipientResponse,
 } from './types';
+
+function regionalApiUrl(region: SimplySendRegion | undefined, api: 'tapi' | 'mapi' | 'wapi'): string {
+  const selected = region ?? 'us';
+  if (!['us', 'au', 'ca', 'eu'].includes(selected)) {
+    throw new SimplySendValidationError('Region must be us, au, ca, or eu', 'region');
+  }
+  const origin = selected === 'us' ? `https://${api}.simplysend.email` : `https://${selected}-${api}.simplysend.dev`;
+  return api === 'wapi' ? `${origin}/web-setup/` : origin;
+}
 
 // ============================================================================
 // 1. SimplySendTransactionalClient
@@ -89,6 +99,7 @@ export class SimplySendTransactionalClient {
     }
     this.accountId = config.accountId;
     this.apiKey = config.apiKey;
+    this.emailApiUrl = regionalApiUrl(config.region, 'tapi');
     if (config.baseUrl) {
       this.emailApiUrl = config.baseUrl;
     }
@@ -298,19 +309,12 @@ export class SimplySendTransactionalClient {
      * @throws SimplySendHttpError If the API endpoint responds with a non-2xx status code.
      */
     send: async (payload: SendTransactionalEmailRequest): Promise<SendTransactionalEmailResponse> => {
-      // At least one of to or bcc is required
-      const hasTo = payload.to && (!Array.isArray(payload.to) || payload.to.length > 0);
-      const hasBcc = payload.bcc && (!Array.isArray(payload.bcc) || payload.bcc.length > 0);
-      if (!hasTo && !hasBcc) {
-        throw new SimplySendValidationError('At least one recipient (to or bcc) is required', 'to');
-      }
-      // BCC-only constraint: when bcc is present, to and cc must be absent
-      if (hasBcc && hasTo) {
-        throw new SimplySendValidationError('BCC cannot be used with To. Use either To/Cc or Bcc, not both.', 'bcc');
-      }
-      const hasCc = payload.cc && (!Array.isArray(payload.cc) || payload.cc.length > 0);
-      if (hasBcc && hasCc) {
-        throw new SimplySendValidationError('BCC cannot be used with Cc. Use either To/Cc or Bcc, not both.', 'bcc');
+      // Recipient combinations are workspace policy enforced by the dispatcher.
+      const hasRecipients = (value?: string | string[]) => Array.isArray(value)
+        ? value.some(recipient => recipient.trim().length > 0)
+        : typeof value === 'string' && value.trim().length > 0;
+      if (![payload.to, payload.cc, payload.bcc].some(hasRecipients)) {
+        throw new SimplySendValidationError('At least one recipient (to, cc, or bcc) is required', 'to');
       }
       if (!payload.subject) {
         throw new SimplySendValidationError('Subject is required', 'subject');
@@ -321,9 +325,11 @@ export class SimplySendTransactionalClient {
       if (!payload.html) {
         throw new SimplySendValidationError('HTML content (html) is required', 'html');
       }
-
       if (payload.tag !== undefined && !/^[A-Za-z0-9]{1,128}$/.test(payload.tag)) {
         throw new SimplySendValidationError('Tag must contain 1 to 128 alphanumeric characters only.', 'tag');
+      }
+      if (payload.attachments && payload.attachments.length > 10) {
+        throw new SimplySendValidationError('An email can contain at most 10 attachments.', 'attachments');
       }
 
       const toValue = Array.isArray(payload.to) ? payload.to.join(', ') : payload.to;
@@ -434,6 +440,7 @@ export class SimplySendMarketingClient {
     }
     this.accountId = config.accountId;
     this.apiKey = config.apiKey;
+    this.marketingApiUrl = regionalApiUrl(config.region, 'mapi');
     if (config.baseUrl) {
       this.marketingApiUrl = config.baseUrl;
     }
@@ -539,7 +546,6 @@ export class SimplySendMarketingClient {
       if (!payload.html) {
         throw new SimplySendValidationError('HTML content (html) is required', 'html');
       }
-
       if (payload.tag !== undefined && !/^[A-Za-z0-9]{1,128}$/.test(payload.tag)) {
         throw new SimplySendValidationError('Tag must contain 1 to 128 alphanumeric characters only.', 'tag');
       }
@@ -616,6 +622,7 @@ export class SimplySendWebSetupClient {
     }
     this.accountId = config.accountId;
     this.wapiKey = config.apiKey;
+    this.webSetupApiUrl = regionalApiUrl(config.region, 'wapi');
     if (config.baseUrl) {
       this.webSetupApiUrl = config.baseUrl.endsWith('/') ? config.baseUrl : `${config.baseUrl}/`;
     }

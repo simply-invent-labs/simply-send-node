@@ -39,6 +39,38 @@ test('SimplySendTransactionalClient', async (t) => {
     );
   });
 
+  await t.test('should abort a transactional API request after 30 seconds', async (t) => {
+    const client = new SimplySendTransactionalClient({ accountId: 'acc_123', apiKey: 'key_123' });
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const fetchMock = t.mock.method(globalThis, 'fetch', (_url: RequestInfo | URL, options?: RequestInit) => {
+      const signal = options?.signal;
+      assert.ok(signal);
+      return new Promise<Response>((_resolve, reject) => {
+        signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+      });
+    });
+
+    const request = client.email.send({ to: 'to@test.com', subject: 'test', html: 'test', from: 'sender@test.com' });
+    const rejection = assert.rejects(request, { name: 'SimplySendError', message: 'Request timed out after 30000ms' });
+    t.mock.timers.tick(29_999);
+    assert.strictEqual(fetchMock.mock.calls[0].arguments[1]?.signal?.aborted, false);
+    t.mock.timers.tick(1);
+    await rejection;
+  });
+
+  await t.test('should reject more than 10 attachments before sending', async () => {
+    const client = new SimplySendTransactionalClient({ accountId: 'acc_123', apiKey: 'key_123' });
+    await assert.rejects(
+      () => client.email.send({
+        to: 'to@test.com', subject: 'test', html: 'test', from: 'sender@test.com',
+        attachments: Array.from({ length: 11 }, (_, index) => ({
+          name: `file-${index}.txt`, contentType: 'text/plain', content: Buffer.from('x'),
+        })),
+      }),
+      (err: any) => err instanceof SimplySendValidationError && err.field === 'attachments'
+    );
+  });
+
   await t.test('should reject body and metadata above 2 MiB before any request', async () => {
     const client = new SimplySendTransactionalClient({ accountId: 'acc_123', apiKey: 'key_123' });
     const fetchMock = mock.fn(async () => new Response('{}', { status: 200 }));
@@ -70,6 +102,38 @@ test('SimplySendTransactionalClient', async (t) => {
         html: 'x'.repeat(2_040_000),
       });
       assert.strictEqual(fetchMock.mock.callCount(), 1);
+    } finally {
+      mock.restoreAll();
+    }
+  });
+
+  await t.test('should send only file details to attachment authorization', async () => {
+    const client = new SimplySendTransactionalClient({ accountId: 'acc_123', apiKey: 'key_123' });
+    const fetchMock = mock.fn(async (url: any, options: any) => {
+      if (String(url).endsWith('/attachments')) {
+        const body = JSON.parse(options.body);
+        assert.ok(options.signal instanceof AbortSignal);
+        assert.deepStrictEqual(Object.keys(body), ['attachments']);
+        assert.strictEqual(body.attachments.length, 1);
+        return new Response(JSON.stringify({ data: {
+          attachmentSubmissionId: 'sub_1',
+          attachmentUploads: [{ attachmentId: 'att_0', uploadUrl: 'https://upload.test/file', requiredHeaders: {} }],
+        } }), { status: 200 });
+      }
+      if (String(url) === 'https://upload.test/file') return new Response('', { status: 200 });
+      const body = JSON.parse(options.body);
+      assert.strictEqual(body.to, 'to@test.com');
+      assert.strictEqual(body.attachmentSubmissionId, 'sub_1');
+      assert.ok(options.signal instanceof AbortSignal);
+      return new Response(JSON.stringify({ success: true, data: { status: 'sent' } }), { status: 200 });
+    });
+    global.fetch = fetchMock as any;
+    try {
+      await client.email.send({
+        to: 'to@test.com', from: 'sender@test.com', subject: 'test', html: 'Hello',
+        attachments: [{ name: 'file.pdf', contentType: 'application/pdf', content: Buffer.alloc(2 * 1024 * 1024) }],
+      });
+      assert.strictEqual(fetchMock.mock.callCount(), 3);
     } finally {
       mock.restoreAll();
     }
@@ -155,6 +219,59 @@ test('SimplySendTransactionalClient', async (t) => {
     mock.restoreAll();
   });
 
+  await t.test('should expose the sandbox simulation acknowledgement', async () => {
+    const client = new SimplySendTransactionalClient({
+      accountId: 'sandbox_workspace_123',
+      apiKey: 'sandbox_tapi_key_abc',
+    });
+
+    const fetchMock = mock.fn(async (url: any, options: any) => {
+      assert.strictEqual(url, 'https://tapi.simplysend.email/send');
+      assert.strictEqual(options.headers['X-Id'], 'sandbox_workspace_123');
+      assert.strictEqual(options.headers['X-Api-Key'], 'sandbox_tapi_key_abc');
+
+      return new Response(JSON.stringify({
+        success: true,
+        data: {
+          message: 'Sandbox email simulated successfully',
+          from: 'Acme Test <hello@example.test>',
+          totalRecipients: 1,
+          status: 'simulated',
+          simulated: true,
+          environment: 'sandbox',
+          recipients: [{
+            email: 'clicked@simplysend.email',
+            status: 'simulated',
+            role: 'to',
+            messageId: 'sandbox-123-0-abc12345',
+            outcome: 'Click',
+          }],
+        },
+      }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    });
+
+    global.fetch = fetchMock as any;
+
+    const response = await client.email.send({
+      to: 'clicked@simplysend.email',
+      from: 'Acme Test <hello@example.test>',
+      subject: 'Sandbox click test',
+      html: '<p>This email is simulated.</p>',
+    });
+
+    assert.strictEqual(response.data?.status, 'simulated');
+    assert.strictEqual(response.data?.from, 'Acme Test <hello@example.test>');
+    assert.strictEqual(response.data?.totalRecipients, 1);
+    assert.strictEqual(response.data?.simulated, true);
+    assert.strictEqual(response.data?.environment, 'sandbox');
+    assert.strictEqual(response.data?.recipients[0]?.outcome, 'Click');
+    assert.strictEqual(response.data?.recipients[0]?.status, 'simulated');
+    mock.restoreAll();
+  });
+
   await t.test('should send transactional email with BCC only (BCC-only send)', async () => {
     const client = new SimplySendTransactionalClient({
       accountId: 'acc_123',
@@ -230,45 +347,46 @@ test('SimplySendTransactionalClient', async (t) => {
     mock.restoreAll();
   });
 
-  await t.test('should reject BCC with TO (mutually exclusive)', async () => {
-    mock.restoreAll();
-    const client = new SimplySendTransactionalClient({
-      accountId: 'acc_123',
-      apiKey: 'tapi_key_abc',
+  for (const recipients of [
+    { cc: 'cc@example.com' },
+    { to: 'to@example.com', bcc: 'bcc@example.com' },
+    { cc: 'cc@example.com', bcc: 'bcc@example.com' },
+    { to: 'to@example.com', cc: 'cc@example.com', bcc: 'bcc@example.com' },
+  ]) {
+    await t.test(`should defer recipient combination policy to the dispatcher: ${Object.keys(recipients).join(', ')}`, async () => {
+      const originalFetch = global.fetch;
+      const client = new SimplySendTransactionalClient({ accountId: 'acc_123', apiKey: 'tapi_key_abc' });
+      const fetchMock = mock.fn(async (_url: any, options: any) => {
+        const body = JSON.parse(options.body);
+        for (const [key, value] of Object.entries(recipients)) assert.strictEqual(body[key], value);
+        return new Response(JSON.stringify({ success: true, data: { status: 'sent' } }), { status: 201 });
+      });
+      global.fetch = fetchMock as any;
+      try {
+        await client.email.send({ ...recipients, from: 'sender@domain.com', subject: 'Test subject', html: '<h1>Hello</h1>' });
+        assert.strictEqual(fetchMock.mock.callCount(), 1);
+      } finally {
+        global.fetch = originalFetch;
+      }
     });
+  }
 
-    await assert.rejects(
-      () => client.email.send({
-        to: 'to@example.com',
-        bcc: 'bcc@example.com',
-        from: 'sender@domain.com',
-        subject: 'Test subject',
-        html: '<h1>Hello</h1>',
-      }),
-      (err: any) => err instanceof SimplySendValidationError && err.field === 'bcc'
-    );
+  await t.test('should propagate the dispatcher mixed-Bcc rejection', async () => {
+    const originalFetch = global.fetch;
+    global.fetch = mock.fn(async () => new Response(JSON.stringify({ success: false, error: {
+      code: 'MIXED_BCC_RECIPIENTS_DISABLED', message: 'Enable Allow Bcc with To or Cc in Account > Configurations',
+    } }), { status: 400 })) as any;
+    try {
+      const client = new SimplySendTransactionalClient({ accountId: 'acc_123', apiKey: 'tapi_key_abc' });
+      await assert.rejects(() => client.email.send({ to: 'to@example.com', bcc: 'bcc@example.com',
+        from: 'sender@domain.com', subject: 'Test subject', html: '<h1>Hello</h1>' }),
+      (error: any) => error instanceof SimplySendHttpError && error.statusCode === 400);
+    } finally {
+      global.fetch = originalFetch;
+    }
   });
 
-  await t.test('should reject BCC with CC (mutually exclusive)', async () => {
-    mock.restoreAll();
-    const client = new SimplySendTransactionalClient({
-      accountId: 'acc_123',
-      apiKey: 'tapi_key_abc',
-    });
-
-    await assert.rejects(
-      () => client.email.send({
-        cc: 'cc@example.com',
-        bcc: 'bcc@example.com',
-        from: 'sender@domain.com',
-        subject: 'Test subject',
-        html: '<h1>Hello</h1>',
-      }),
-      (err: any) => err instanceof SimplySendValidationError && err.field === 'bcc'
-    );
-  });
-
-  await t.test('should reject when neither TO nor BCC is provided', async () => {
+  await t.test('should reject when no TO, CC, or BCC is provided', async () => {
     mock.restoreAll();
     const client = new SimplySendTransactionalClient({
       accountId: 'acc_123',
@@ -335,6 +453,54 @@ test('SimplySendMarketingClient', async (t) => {
 
     assert.strictEqual(res.success, true);
     assert.strictEqual(res.data?.jobId, 'msg_888');
+    mock.restoreAll();
+  });
+
+  await t.test('should expose the sandbox marketing acknowledgement', async () => {
+    const client = new SimplySendMarketingClient({
+      accountId: 'sandbox_workspace_123',
+      apiKey: 'sandbox_mapi_key_abc',
+    });
+
+    const fetchMock = mock.fn(async (url: any, options: any) => {
+      assert.strictEqual(url, 'https://mapi.simplysend.email/send');
+      assert.strictEqual(options.headers['X-Id'], 'sandbox_workspace_123');
+      assert.strictEqual(options.headers['X-Api-Key'], 'sandbox_mapi_key_abc');
+
+      return new Response(JSON.stringify({
+        success: true,
+        data: {
+          message: 'Sandbox marketing email simulated successfully',
+          jobId: 'sandbox-mk-123-abc12345',
+          from: 'Acme Test <hello@example.test>',
+          totalRecipients: 1,
+          status: 'simulated',
+          simulated: true,
+          environment: 'sandbox',
+          recipients: [{
+            email: 'opened@simplysend.email',
+            status: 'simulated',
+            role: 'to',
+            outcome: 'Open',
+          }],
+        },
+      }), { status: 200 });
+    });
+
+    global.fetch = fetchMock as any;
+
+    const response = await client.email.send({
+      to: 'opened@simplysend.email',
+      from: 'Acme Test <hello@example.test>',
+      subject: 'Sandbox marketing open test',
+      html: '<p>This email is simulated.</p>',
+    });
+
+    assert.strictEqual(response.data?.jobId, 'sandbox-mk-123-abc12345');
+    assert.strictEqual(response.data?.status, 'simulated');
+    assert.strictEqual(response.data?.simulated, true);
+    assert.strictEqual(response.data?.environment, 'sandbox');
+    assert.strictEqual(response.data?.recipients[0]?.outcome, 'Open');
     mock.restoreAll();
   });
 
@@ -702,6 +868,28 @@ test('SimplySendWebSetupClient Compliance Templates API', async (t) => {
 // 6. HTTP Errors & Wrapping
 // ============================================================================
 test('SimplySend Client Error Wrapping', async (t) => {
+  await t.test('should preserve the marketing job ID on a tracked API error', async (t) => {
+    const client = new SimplySendMarketingClient({ accountId: 'acc_123', apiKey: 'key_123' });
+    t.mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify({
+      success: false,
+      error: { code: 'ALL_RECIPIENTS_SUPPRESSED', details: { jobId: 'job_123' } },
+    }), { status: 400 }));
+
+    await assert.rejects(
+      () => client.email.send({ to: 'to@test.com', subject: 'test', html: 'test', from: 'sender@test.com' }),
+      (error: unknown) => {
+        assert.ok(error instanceof SimplySendHttpError);
+        assert.strictEqual(error.statusCode, 400);
+        assert.strictEqual(error.reasonCode, 'ALL_RECIPIENTS_SUPPRESSED');
+        assert.ok(error.body.error && typeof error.body.error === 'object');
+        const details = error.body.error.details;
+        assert.ok(details && !Array.isArray(details));
+        assert.strictEqual(details.jobId, 'job_123');
+        return true;
+      },
+    );
+  });
+
   await t.test('should wrap non-2xx responses into SimplySendHttpError', async () => {
     const client = new SimplySendWebSetupClient({
       accountId: 'acc_123',
@@ -782,6 +970,34 @@ test('SimplySend Web Setup Deliverability API', async (t) => {
   });
 });
 
+// Region selection must keep credentials on the selected installation, including WAPI paths.
+test('regional clients use the matching endpoint and preserve explicit baseUrl overrides', async () => {
+  const originalFetch = global.fetch;
+  try {
+    for (const region of ['us', 'au', 'ca', 'eu'] as const) {
+      const origin = (api: string) => region === 'us' ? `https://${api}.simplysend.email` : `https://${region}-${api}.simplysend.dev`;
+      const urls: string[] = [];
+      global.fetch = (async (url: any) => {
+        urls.push(String(url));
+        return new Response(JSON.stringify({ success: true, data: [] }), { status: 200 });
+      }) as any;
+      const config = { accountId: 'regional-account', apiKey: 'regional-key', region };
+      await new SimplySendTransactionalClient(config).email.send({ from: 'sender@example.com', to: 'recipient@example.com', subject: 'test', html: 'test' });
+      await new SimplySendMarketingClient(config).email.send({ from: 'sender@example.com', to: 'recipient@example.com', subject: 'test', html: 'test' });
+      await new SimplySendWebSetupClient(config).domains.list();
+      assert.deepStrictEqual(urls, [`${origin('tapi')}/send`, `${origin('mapi')}/send`, `${origin('wapi')}/web-setup/domains`]);
+      urls.length = 0;
+      await new SimplySendTransactionalClient({ ...config, baseUrl: 'https://custom.example.com' }).email.send({ from: 'sender@example.com', to: 'recipient@example.com', subject: 'test', html: 'test' });
+      assert.strictEqual(urls[0], 'https://custom.example.com/send');
+    }
+    for (const Client of [SimplySendTransactionalClient, SimplySendMarketingClient, SimplySendWebSetupClient]) {
+      assert.throws(() => new Client({ accountId: 'account', apiKey: 'key', region: 'invalid' as any }), (err: any) => err instanceof SimplySendValidationError && err.field === 'region');
+    }
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
+
 test('regional domain use cases retain public IDs and support the array convenience method', async () => {
   const originalFetch = globalThis.fetch;
   const useCases = [{ id: 'TX-AU-SYD-1', useCase: 'tx', useCaseName: 'transactional', description: 'Transactional emails', canSendEmail: true }];
@@ -790,7 +1006,7 @@ test('regional domain use cases retain public IDs and support the array convenie
     return new Response(JSON.stringify({ success: true, data: { useCases, message: 'Available use cases' } }), { status: 200 });
   }) as typeof fetch;
   try {
-    const client = new SimplySendWebSetupClient({ accountId: 'test', apiKey: 'test', baseUrl: 'https://au-wapi.simplysend.dev/web-setup/' });
+    const client = new SimplySendWebSetupClient({ accountId: 'test', apiKey: 'test', region: 'au' });
     assert.deepEqual((await client.domains.getUseCases()).data.useCases, useCases);
     assert.deepEqual(await client.getUseCases(), useCases);
   } finally {

@@ -3,15 +3,15 @@
 Generated from the public landing-page routes and SEO metadata. Regenerate with `npm run build:mcp-help-index` in the SaaS infrastructure directory.
 
 - [Documentation](https://simplysend.email) — Explore Simply Send documentation for documentation, including product guidance, setup steps, and technical details.
-- [Acceptable Use Policy](https://simplysend.email/acceptable-use) — Read the Simply Send Acceptable Use Policy and understand the rules for using the email delivery service.
 - [Documentation](https://simplysend.email/aws) — Explore Simply Send documentation for documentation, including product guidance, setup steps, and technical details.
 - [Documentation](https://simplysend.email/azure) — Explore Simply Send documentation for documentation, including product guidance, setup steps, and technical details.
 - [Documentation](https://simplysend.email/blog) — Explore Simply Send documentation for documentation, including product guidance, setup steps, and technical details.
 - [Avoid Bounce Emails](https://simplysend.email/blog/avoid-bounce-emails) — Explore Simply Send documentation for avoid bounce emails, including product guidance, setup steps, and technical details.
+- [Clear Email Subjects Preview Text](https://simplysend.email/blog/clear-email-subjects-preview-text) — Explore Simply Send documentation for clear email subjects preview text, including product guidance, setup steps, and technical details.
+- [Delivered Does Not Mean Inbox](https://simplysend.email/blog/delivered-does-not-mean-inbox) — Explore Simply Send documentation for delivered does not mean inbox, including product guidance, setup steps, and technical details.
+- [Retry Email Without Duplicates](https://simplysend.email/blog/retry-email-without-duplicates) — Explore Simply Send documentation for retry email without duplicates, including product guidance, setup steps, and technical details.
 - [Setup SPF Record](https://simplysend.email/blog/setup-spf-record) — Explore Simply Send documentation for setup spf record, including product guidance, setup steps, and technical details.
-- [Contact Simply Send](https://simplysend.email/contact) — Get in touch with the Simply Send team for help with the email platform, your account, or general inquiries.
-- [Cookie Policy](https://simplysend.email/cookie-policy) — Learn how Simply Send uses cookies and similar technologies on its website and how you can manage your preferences.
-- [Credits](https://simplysend.email/credits) — View the people, projects, and resources acknowledged for their contributions to Simply Send.
+- [Unsubscribe Link Vs One Click Header](https://simplysend.email/blog/unsubscribe-link-vs-one-click-header) — Explore Simply Send documentation for unsubscribe link vs one click header, including product guidance, setup steps, and technical details.
 - [Simply Send Documentation](https://simplysend.email/docs) — Browse Simply Send product documentation, API references, setup guides, and integration instructions.
 - [Email API Reference](https://simplysend.email/docs/api) — Explore Simply Send API endpoints, authentication requirements, request parameters, and response examples.
 - [API Authentication](https://simplysend.email/docs/api/authentication) — Learn how to authenticate Simply Send API requests with API keys and the required request headers.
@@ -119,8 +119,9 @@ Generated from the public landing-page routes and SEO metadata. Regenerate with 
 - [Use Email Webhook Events in Zapier](https://simplysend.email/docs/guide/integrations/zapier/triggers/webhook-events) — Connect Simply Send webhook events to Zapier workflows and trigger automations from email activity.
 - [Mailbox Setup Guide](https://simplysend.email/docs/guide/mailbox-setup) — Learn about mailbox setup in Simply Send with practical setup guidance, configuration details, and examples.
 - [Rate Limits Guide](https://simplysend.email/docs/guide/rate-limits) — Learn about rate limits in Simply Send with practical setup guidance, configuration details, and examples.
+- [Regions Guide](https://simplysend.email/docs/guide/regions) — Learn about regions in Simply Send with practical setup guidance, configuration details, and examples.
 - [Sandbox Testing Guide](https://simplysend.email/docs/guide/sandbox-testing) — Learn about sandbox testing in Simply Send with practical setup guidance, configuration details, and examples.
-- [SMTP Guide](https://simplysend.email/docs/guide/smtp) — Configure SMTP credentials and message fields, send multilingual MIME text, select an optional legacy charset fallback, and troubleshoot encoding issues. See [Charset behavior and examples](https://simplysend.email/docs/guide/smtp#character-encoding) and [Encoding troubleshooting](https://simplysend.email/docs/guide/smtp#encoding-troubleshooting).
+- [SMTP Guide](https://simplysend.email/docs/guide/smtp) — Learn about smtp in Simply Send with practical setup guidance, configuration details, and examples.
 - [Troubleshooting Domain Setup Issues Guide](https://simplysend.email/docs/guide/troubleshooting/domain-setup-issues) — Learn about troubleshooting domain setup issues in Simply Send with practical setup guidance, configuration details, and examples.
 - [Troubleshooting Page Crash Guide](https://simplysend.email/docs/guide/troubleshooting/page-crash) — Learn about troubleshooting page crash in Simply Send with practical setup guidance, configuration details, and examples.
 - [Troubleshooting SSO Login Issues Guide](https://simplysend.email/docs/guide/troubleshooting/sso-login-issues) — Learn about troubleshooting sso login issues in Simply Send with practical setup guidance, configuration details, and examples.
@@ -144,10 +145,16 @@ Generated from the public landing-page routes and SEO metadata. Regenerate with 
 - [Supabase Email Integration](https://simplysend.email/integrations/supabase) — Connect Supabase applications to Simply Send for reliable transactional email delivery through your app workflows.
 - [WordPress Email Integration](https://simplysend.email/integrations/wordpress) — Configure WordPress to send website and transactional email through Simply Send.
 - [Zapier Email Integration](https://simplysend.email/integrations/zapier) — Connect Simply Send with Zapier to automate transactional and marketing email tasks across your apps.
-- [Open Source at Simply Send](https://simplysend.email/open-source) — Explore open-source projects and tools from the Simply Send team for developers building email-enabled applications.
+- [Acceptable Use Policy](https://simplysend.email/legal/acceptable-use) — Read the Simply Send Acceptable Use Policy and understand the rules for using the email delivery service.
+- [Cookie Policy](https://simplysend.email/legal/cookie-policy) — Learn how Simply Send uses cookies and similar technologies on its website and how you can manage your preferences.
+- [Credits](https://simplysend.email/legal/credits) — View the people, projects, and resources acknowledged for their contributions to Simply Send.
+- [Data Processing Addendum](https://simplysend.email/legal/dpa) — Review the Simply Send Data Processing Addendum, including processing terms and international data transfer safeguards.
+- [Privacy Policy](https://simplysend.email/legal/privacy) — Read the Simply Send Privacy Policy to learn how personal information is collected, used, protected, and retained.
+- [Subprocessors and Service Providers](https://simplysend.email/legal/subprocessors) — View Simply Send's central list of subprocessors and service providers, their functions, processing information, and applicable roles.
+- [Terms of Service](https://simplysend.email/legal/terms) — Review the Simply Send Terms of Service governing access to and use of the website and email delivery platform.
 - [Email Delivery Pricing](https://simplysend.email/pricing) — Compare Simply Send plans, included features, and usage-based email costs for transactional and marketing email.
 - [Paid Plan Pricing Calculator](https://simplysend.email/pricing/calculator) — Estimate Simply Send email costs with the pricing calculator for transactional and marketing email usage.
-- [Privacy Policy](https://simplysend.email/privacy) — Read the Simply Send Privacy Policy to learn how personal information is collected, used, protected, and retained.
 - [Release Notes](https://simplysend.email/release-notes) — Review Simply Send release notes for product updates, new capabilities, and improvements to the email platform.
 - [Simply Send Support](https://simplysend.email/support) — Find help with your Simply Send account, email delivery setup, integrations, and platform features.
-- [Terms of Service](https://simplysend.email/terms) — Review the Simply Send Terms of Service governing access to and use of the website and email delivery platform.
+- [Developers](https://simplysend.email/use-cases/developers) — Explore Simply Send documentation for developers, including product guidance, setup steps, and technical details.
+- [Marketers](https://simplysend.email/use-cases/marketers) — Explore Simply Send documentation for marketers, including product guidance, setup steps, and technical details.

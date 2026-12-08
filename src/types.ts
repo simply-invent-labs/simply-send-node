@@ -1,7 +1,12 @@
+/** Regional installation for accounts, API keys, and resources. Defaults to U.S. */
+export type SimplySendRegion = 'us' | 'au' | 'ca' | 'eu';
+
 /**
  * Configuration for the SimplySend Transactional Client.
  */
 export interface SimplySendTransactionalConfig {
+  /** Account region. Use credentials created in the same region. Defaults to 'us'. */
+  region?: SimplySendRegion;
   /**
    * Your unique SimplySend Account ID, found on the Account page of the SimplySend website (https://app.simplysend.email/account). Required.
    */
@@ -13,8 +18,7 @@ export interface SimplySendTransactionalConfig {
   apiKey: string;
 
   /**
-   * @internal
-   * Optional custom base URL (e.g. for local sending testing; used by Simply Send dev Team only). Optional.
+   * Optional custom API base URL. Overrides the endpoint selected by region.
    */
   baseUrl?: string;
 }
@@ -23,6 +27,8 @@ export interface SimplySendTransactionalConfig {
  * Configuration for the SimplySend Marketing Client.
  */
 export interface SimplySendMarketingConfig {
+  /** Account region. Use credentials created in the same region. Defaults to 'us'. */
+  region?: SimplySendRegion;
   /**
    * Your unique SimplySend Account ID, found on the Account page of the SimplySend website (https://app.simplysend.email/account). Required.
    */
@@ -34,8 +40,7 @@ export interface SimplySendMarketingConfig {
   apiKey: string;
 
   /**
-   * @internal
-   * Optional custom base URL (e.g. for local sending testing; used by Simply Send dev Team only). Optional.
+   * Optional custom API base URL. Overrides the endpoint selected by region.
    */
   baseUrl?: string;
 }
@@ -44,6 +49,8 @@ export interface SimplySendMarketingConfig {
  * Configuration for the SimplySend Web Setup / Resource Management Client.
  */
 export interface SimplySendWebSetupConfig {
+  /** Account region. Use credentials created in the same region. Defaults to 'us'. */
+  region?: SimplySendRegion;
   /**
    * Your unique SimplySend Account ID, found on the Account page of the SimplySend website (https://app.simplysend.email/account). Required.
    */
@@ -55,8 +62,7 @@ export interface SimplySendWebSetupConfig {
   apiKey: string;
 
   /**
-   * @internal
-   * Optional custom base URL (e.g. for local resource configuration testing; used by Simply Send dev Team only). Optional.
+   * Optional custom API base URL including /web-setup/. Overrides region.
    */
   baseUrl?: string;
 }
@@ -77,7 +83,8 @@ export interface Attachment {
 
   /**
    * File content as a base64 encoded string OR a raw Buffer. Required.
-   * If a Buffer is provided, it will be automatically converted to base64 by the SDK.
+   * If a Buffer is provided, the SDK keeps it as raw bytes for staged uploads or
+   * automatically Base64-encodes it when using the legacy inline send path.
    */
   content: string | Buffer;
 }
@@ -88,7 +95,7 @@ export interface Attachment {
 export interface SendTransactionalEmailRequest {
   /**
    * Recipient email address(es). Can be a single string (comma-separated if multiple) or an array of strings.
-   * Required unless bcc is provided. Cannot be used together with bcc.
+   * At least one of to, cc, or bcc is required. Mixing bcc with to or cc requires the workspace configuration to be enabled.
    */
   to?: string | string[];
 
@@ -107,18 +114,20 @@ export interface SendTransactionalEmailRequest {
    */
   from: string;
 
-  /** Optional source identifier shown on email events. 1-128 alphanumeric characters; never include personal or sensitive information. */
+  /**
+   * Optional app, service, device, or instance identifier shown on email events. Do not include personal, confidential, or sensitive information. 1-128 alphanumeric characters.
+   */
   tag?: string;
 
   /**
    * CC recipient email address(es). Can be a single string or an array of strings. Optional.
-   * Cannot be used together with bcc.
+   * Mixing cc with bcc requires the workspace configuration to be enabled.
    */
   cc?: string | string[];
 
   /**
    * BCC recipient email address(es). Can be a single string or an array of strings. Optional.
-   * When bcc is provided, to and cc must be omitted (BCC-only send).
+   * Bcc-only sends are allowed by default. Mixing bcc with to or cc requires the workspace configuration to be enabled.
    */
   bcc?: string | string[];
 
@@ -188,7 +197,9 @@ export interface SendMarketingEmailRequest {
    */
   from: string;
 
-  /** Optional source identifier shown on email events. 1-128 alphanumeric characters; never include personal or sensitive information. */
+  /**
+   * Optional app, service, device, or instance identifier shown on email events. Do not include personal, confidential, or sensitive information. 1-128 alphanumeric characters.
+   */
   tag?: string;
 
   /**
@@ -234,6 +245,17 @@ export interface SendMarketingEmailRequest {
 }
 
 /**
+ * Deterministic lifecycle outcome returned for a sandbox recipient.
+ */
+export type SandboxSimulationOutcome =
+  | 'Delivery'
+  | 'Bounce'
+  | 'Complaint'
+  | 'DeliveryDelay'
+  | 'Open'
+  | 'Click';
+
+/**
  * Response returned from the transactional send email API.
  */
 export interface SendTransactionalEmailResponse {
@@ -246,6 +268,8 @@ export interface SendTransactionalEmailResponse {
    * Object containing transaction details if the dispatch request was successful. Optional.
    */
   data?: {
+    /** Retry state when the send is accepted for managed retry or review. */
+    retryStatus?: string;
     /**
      * Confirmation status message. Optional.
      */
@@ -265,13 +289,15 @@ export interface SendTransactionalEmailResponse {
      * Array of recipient metadata and sending roles. Required.
      */
     recipients: Array<{
+      /** Email Events identifier for this recipient, when available. */
+      emailId?: string;
       /**
        * Email address of the recipient. Required.
        */
       email: string;
 
       /**
-       * Dispatch status for this recipient (e.g. 'sent'). Required.
+       * Dispatch status for this recipient (e.g. 'sent', 'suppressed', 'failed', or 'pending'). Required.
        */
       status: string;
 
@@ -285,12 +311,27 @@ export interface SendTransactionalEmailResponse {
        * Each recipient gets a distinct messageId. Optional.
        */
       messageId?: string;
+
+      /**
+       * Deterministic sandbox outcome for this recipient. Present for sandbox sends.
+       */
+      outcome?: SandboxSimulationOutcome;
     }>;
 
     /**
-     * Aggregated send status (e.g., 'sent'). Required.
+     * Aggregated send status (e.g., 'sent', 'partial', 'suppressed', or 'pending'). Required.
      */
     status: string;
+
+    /**
+     * Whether this was accepted by the sandbox simulator instead of being delivered externally.
+     */
+    simulated?: boolean;
+
+    /**
+     * The sending environment. Sandbox responses return `sandbox`.
+     */
+    environment?: 'sandbox';
   };
 
   /**
@@ -317,13 +358,15 @@ export interface SendMarketingEmailResponse {
    * Object containing transaction details if the dispatch request was successful. Optional.
    */
   data?: {
+    /** Retry state when the send is accepted for managed retry or review. */
+    retryStatus?: string;
     /**
      * Confirmation status message. Optional.
      */
     message?: string;
 
     /**
-     * Job ID for the asynchronously queued marketing campaign. Required.
+     * Job ID for the marketing request, including sandbox and managed retry responses.
      */
     jobId: string;
 
@@ -341,13 +384,15 @@ export interface SendMarketingEmailResponse {
      * Array of recipient metadata and sending roles. Required.
      */
     recipients: Array<{
+      /** Email Events identifier for this recipient, when available. */
+      emailId?: string;
       /**
        * Email address of the recipient. Required.
        */
       email: string;
 
       /**
-       * Dispatch status for this recipient. Required.
+       * Dispatch status for this recipient (e.g. 'queued', 'suppressed', or 'pending'). Required.
        */
       status: string;
 
@@ -355,6 +400,11 @@ export interface SendMarketingEmailResponse {
        * Role of the recipient (e.g. 'to'). Required.
        */
       role: string;
+
+      /**
+       * Deterministic sandbox outcome for this recipient. Present for sandbox sends.
+       */
+      outcome?: SandboxSimulationOutcome;
     }>;
 
     /**
@@ -371,6 +421,16 @@ export interface SendMarketingEmailResponse {
      * Subscription group ID the campaign was sent to, if provided. Optional.
      */
     subscriptionGroupId?: string;
+
+    /**
+     * Whether this was accepted by the sandbox simulator instead of being queued for delivery.
+     */
+    simulated?: boolean;
+
+    /**
+     * The sending environment. Sandbox responses return `sandbox`.
+     */
+    environment?: 'sandbox';
   };
 
   /**
