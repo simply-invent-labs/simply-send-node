@@ -1,6 +1,6 @@
 # Mailbox Setup and Webhooks
 
-The [Mailbox Setup and Webhooks guide](https://simplysend.email/docs/guide/mailbox-setup) includes a mailbox DNS screenshot, an embedded video with a visible thumbnail, and detailed written steps. The guide is now available at `/docs/guide/mailbox-setup`; the old `/docs/guide/inbound-emails` URL permanently redirects to it.
+The [Mailbox Setup and Webhooks guide](https://simplysend.dev/docs/guide/mailbox-setup) includes a mailbox DNS screenshot, an embedded video with a visible thumbnail, and detailed written steps. The guide is now available at `/docs/guide/mailbox-setup`; the old `/docs/guide/inbound-emails` URL permanently redirects to it.
 
 ## Prerequisites
 
@@ -32,15 +32,15 @@ Complete steps 1–2 to receive and read mail in Simply Send. Step 3 is optional
 | Step | Where | What to do |
 | --- | --- | --- |
 | For another user only | [Account → Workspaces → Members](https://app.simplysend.email/account#workspaces) | Invite only if the other user is not already active, then wait for acceptance. Skip the invitation for yourself or an existing active member. Check their reading and sending permissions. |
-| [1. Set up DNS](https://simplysend.email/docs/guide/mailbox-setup#step1-dns) | [Domains](https://app.simplysend.email/domains) and your DNS provider | Verify the domain, enable Mailbox, then publish and verify inbound MX. |
-| [2. Create an identity and grant access](https://simplysend.email/docs/guide/mailbox-setup#mailbox-setup-video) | [Account → Mailboxes](https://app.simplysend.email/account#mailboxes) | Provision a receiving identity, then grant access to an active workspace member. The step 2 video and written walkthrough cover both actions. |
-| [3. Create a webhook (optional)](https://simplysend.email/docs/guide/mailbox-setup#step2-webhook) | [Webhooks → Add Webhook](https://app.simplysend.email/webhooks) | Only for receiving email events in your own application: subscribe your HTTPS endpoint to Email Received (`email_received`). Not required for receiving or reading mail in Simply Send. |
+| [1. Set up DNS](https://simplysend.dev/docs/guide/mailbox-setup#step1-dns) | [Domains](https://app.simplysend.email/domains) and your DNS provider | Verify the domain, enable Mailbox, then publish and verify inbound MX. |
+| [2. Create an identity and grant access](https://simplysend.dev/docs/guide/mailbox-setup#mailbox-setup-video) | [Account → Mailboxes](https://app.simplysend.email/account#mailboxes) | Provision a receiving identity, then grant access to an active workspace member. The step 2 video and written walkthrough cover both actions. |
+| [3. Create a webhook (optional)](https://simplysend.dev/docs/guide/mailbox-setup#step2-webhook) | [Webhooks → Add Webhook](https://app.simplysend.email/webhooks) | Only for receiving email events in your own application: subscribe your HTTPS endpoint to Email Received (`email_received`). Not required for receiving or reading mail in Simply Send. |
 
 ## Step 1: Mailbox DNS setup
 
-Open the verified domain under Domains, enable Mailbox, then configure and verify its inbound MX record. Prefer an inbound subdomain when the root domain already receives mail elsewhere. Review the [Inbound MX Setup Guide](https://simplysend.email/docs/guide/domain-verification/inbound-mx) before changing existing mail routing.
+Open the verified domain under Domains, enable Mailbox, then configure and verify its inbound MX record. Prefer an inbound subdomain when the root domain already receives mail elsewhere. Review the [Inbound MX Setup Guide](https://simplysend.dev/docs/guide/domain-verification/inbound-mx) before changing existing mail routing.
 
-The [DNS screenshot](https://simplysend.email/assets/docs/mailbox-dns-setup.jpeg) is an example only. Use records generated for your own domain.
+The [DNS screenshot](https://simplysend.dev/assets/docs/mailbox-dns-setup.jpeg) is an example only. Use records generated for your own domain.
 
 ## Step 2: Mailbox identity and user access — video walkthrough
 

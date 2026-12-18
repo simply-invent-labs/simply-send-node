@@ -1,6 +1,6 @@
 # Email Events Guide
 
-For the dashboard guide, see [Email Events](https://simplysend.email/docs/guide/email-events). This reference explains the event statuses shown in the Simply Send Email Events timeline.
+For the dashboard guide, see [Email Events](https://simplysend.dev/docs/guide/email-events). This reference explains the event statuses shown in the Simply Send Email Events timeline.
 
 ## Event types
 

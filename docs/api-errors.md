@@ -1,6 +1,6 @@
 # API errors and remedies
 
-This guide summarizes errors returned by the public Simply Send APIs. The [API Error Codes reference](https://simplysend.email/docs/api/errors) is the canonical detailed table; select the same region as your account when using the API reference.
+This guide summarizes errors returned by the public Simply Send APIs. The [API Error Codes reference](https://simplysend.dev/docs/api/errors) is the canonical detailed table; select the same region as your account when using the API reference.
 
 ## Response formats
 
@@ -45,4 +45,4 @@ The online reference lists each returned error code on its own row, with a code-
 
 The send error reference also covers missing compliance templates, inactive or missing marketing groups, sender-domain verification and use-case mismatches, daily tier and credit limits, marketing unsubscribe-header validation, detailed attachment validation, staged attachment submission state, and idempotency-key lookup failures. Use the error-code reference for each returned `reasonCode`, its HTTP status, and the endpoint-specific remedy.
 
-For safe send recovery, use the [email send retry guide](https://simplysend.email/docs/guide/troubleshooting/email-send-retries). Never include API keys or email body content in support requests.
+For safe send recovery, use the [email send retry guide](https://simplysend.dev/docs/guide/troubleshooting/email-send-retries). Never include API keys or email body content in support requests.

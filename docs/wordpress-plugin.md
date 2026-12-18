@@ -58,8 +58,8 @@ For messages bypassing the plugin, check competing mail handlers and form plugin
 
 ## Billing and privacy
 
-The plugin is free to install. Sending counts against your Simply Send account plan and allowance, with billing managed in Simply Send. Installation does not create an account or subscription. See [pricing](https://www.simplysend.email/pricing).
+The plugin is free to install. Sending counts against your Simply Send account plan and allowance, with billing managed in Simply Send. Installation does not create an account or subscription. See [pricing](https://simplysend.dev/pricing).
 
-After configuration and enablement, message bodies, sender and recipient details, supported headers, and attachments are sent over HTTPS to the selected region’s transactional API. Large attachments are uploaded to regional Amazon S3 storage through short-lived signed URLs. File metadata and SHA-256 checksums authorize the uploads. The key and Account ID authenticate Simply Send API requests and are never sent to file upload URLs. Activation alone does not contact the service; the plugin collects no separate telemetry. See [terms](https://www.simplysend.email/terms) and [privacy](https://www.simplysend.email/privacy).
+After configuration and enablement, message bodies, sender and recipient details, supported headers, and attachments are sent over HTTPS to the selected region’s transactional API. Large attachments are uploaded to regional Amazon S3 storage through short-lived signed URLs. File metadata and SHA-256 checksums authorize the uploads. The key and Account ID authenticate Simply Send API requests and are never sent to file upload URLs. Activation alone does not contact the service; the plugin collects no separate telemetry. See [terms](https://simplysend.dev/terms) and [privacy](https://simplysend.dev/privacy).
 
-Full guide: https://www.simplysend.email/docs/guide/integrations/wordpress-plugin
+Full guide: https://simplysend.dev/docs/guide/integrations/wordpress-plugin

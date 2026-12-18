@@ -1,6 +1,6 @@
 # Deliverability WAPI reference
 
-This mirrors the [landing-page API reference](https://simplysend.email/docs/api/deliverability). These endpoints require a control-plane deployment containing the deliverability integration. A documentation update does not verify that a deployment is live.
+This mirrors the [landing-page API reference](https://simplysend.dev/docs/api/deliverability). These endpoints require a control-plane deployment containing the deliverability integration. A documentation update does not verify that a deployment is live.
 
 Use a WAPI key in the X-Api-Key header. The key determines the workspace. X-Id is optional; if provided, it must match that workspace's account. Do not use a transactional or marketing send key.
 
