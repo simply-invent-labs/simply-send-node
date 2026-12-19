@@ -1,10 +1,10 @@
 # API errors and remedies
 
-This guide summarizes errors returned by the public Simply Send APIs. The [API Error Codes reference](https://simplysend.dev/docs/api/errors) is the canonical detailed table; select the same region as your account when using the API reference.
+This guide summarizes errors returned by the public Simply Send APIs. Each REST API endpoint page shows success and failure response examples beside its request. The [API Error Codes reference](https://simplysend.dev/docs/api/errors) is the canonical detailed table; select the same region as your account when using the API reference.
 
 ## Response formats
 
-Transactional and marketing send endpoints usually return `error` and `reasonCode`. Web Setup and deliverability endpoints usually return:
+Transactional and marketing send, Web Setup, and deliverability APIs use a structured error response:
 
 ```json
 {
@@ -18,7 +18,7 @@ Transactional and marketing send endpoints usually return `error` and `reasonCod
 
 Some older endpoints use a simpler response body. Read the HTTP status and message along with the code. Messages may identify a specific field, resource, or limit.
 
-The API returns a numeric HTTP status in addition to its string error code. The canonical reference lists the numeric status for each error code; a code used by more than one endpoint can have a different status by endpoint. The SDK throws `SimplySendHttpError` for non-2xx HTTP responses. Inspect `statusCode`, `body`, and `reasonCode`; `reasonCode` contains the send `reasonCode` or, for a structured resource API error, `error.code`. Local parameter validation throws `SimplySendValidationError` and includes the invalid `field` when known.
+The API returns a numeric HTTP status in addition to its string error code. The canonical reference lists the numeric status for each error code; a code used by more than one endpoint can have a different status by endpoint. The SDK throws `SimplySendHttpError` for non-2xx HTTP responses. Inspect `statusCode`, `body`, and `reasonCode`; `reasonCode` exposes the code returned in `error.code`. Local parameter validation throws `SimplySendValidationError` and includes the invalid `field` when known.
 
 ## HTTP statuses
 

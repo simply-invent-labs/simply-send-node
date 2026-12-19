@@ -15,9 +15,20 @@ import {
   DomainFeatureConfigurationResponse,
   DomainFeatureVerificationResponse,
   SubscriptionGroup,
-  Contact,
+  CreateContactRequest,
+  CreateContactDetailRequest,
+  UpdateContactDetailRequest,
+  ContactDetailResponse,
+  ContactLookupRequest,
+  PageQuery,
+  ListDomainsResponse,
+  ListDomainGroupsResponse,
+  ListWebhooksResponse,
+  ContactDeletionJobResponse,
+  SubscriptionDeletionJobResponse,
+  SubscriptionSelector,
+  UpdateContactRequest,
   SubscriberRequest,
-  SubscriberResponse,
   ListContactsResponse,
   GetContactResponse,
   UpsertContactResponse,
@@ -45,6 +56,24 @@ import {
   InvestigateRecipientRequest,
   InvestigateRecipientResponse,
 } from './types';
+
+function pageParameters(query?: PageQuery): Record<string, string> {
+  return {
+    ...(query?.limit !== undefined && { limit: String(query.limit) }),
+    ...(query?.cursor !== undefined && { cursor: query.cursor }),
+  };
+}
+
+function contactIdSegment(contactId: string): string {
+  if (!/^ct_[A-Za-z0-9_-]+$/.test(contactId)) {
+    throw new SimplySendValidationError('Invalid contact ID', 'contactId');
+  }
+  return encodeURIComponent(contactId);
+}
+
+function subscriptionPath(groupId: string): string {
+  return `contacts/subscription-groups/${resourceIdSegment(groupId, 'groupId')}/subscriptions`;
+}
 
 function regionalApiUrl(region: SimplySendRegion | undefined, api: 'tapi' | 'mapi' | 'wapi'): string {
   const selected = region ?? 'us';
@@ -731,10 +760,10 @@ export class SimplySendWebSetupClient {
   public readonly domains = {
     /**
      * Retrieves the list of domains associated with your account.
-     * @returns A promise resolving to an array of Domain objects.
+     * @returns A page of domains and a continuation cursor.
      */
-    list: async (): Promise<Domain[]> => {
-      return this.request<Domain[]>('domains');
+    list: async (query?: PageQuery): Promise<ListDomainsResponse> => {
+      return this.request<ListDomainsResponse>('domains', { query: pageParameters(query) });
     },
 
     /**
@@ -850,10 +879,10 @@ export class SimplySendWebSetupClient {
   public readonly domainGroups = {
     /**
      * Lists all domain groups.
-     * @returns A promise resolving to an array of DomainGroup objects.
+     * @returns A page of domain groups and a continuation cursor.
      */
-    list: async (): Promise<DomainGroup[]> => {
-      return this.request<DomainGroup[]>('domain-groups');
+    list: async (query?: PageQuery): Promise<ListDomainGroupsResponse> => {
+      return this.request<ListDomainGroupsResponse>('domain-groups', { query: pageParameters(query) });
     },
 
     /**
@@ -868,10 +897,10 @@ export class SimplySendWebSetupClient {
     /**
      * Lists domain groups belonging to a specific owner.
      * @param ownerId The owner identifier.
-     * @returns An array of domain groups.
+     * @returns A page of domain groups and a continuation cursor.
      */
-    getByOwner: async (ownerId: string): Promise<DomainGroup[]> => {
-      return this.request<DomainGroup[]>(`domain-groups/owner/${resourceIdSegment(ownerId, 'ownerId')}`);
+    getByOwner: async (ownerId: string, query?: PageQuery): Promise<ListDomainGroupsResponse> => {
+      return this.request<ListDomainGroupsResponse>(`domain-groups/owner/${resourceIdSegment(ownerId, 'ownerId')}`, { query: pageParameters(query) });
     },
 
     /**
@@ -918,93 +947,51 @@ export class SimplySendWebSetupClient {
    * Namespace container for managing contacts, subscription groups, and subscriber lists.
    */
   public readonly contacts = {
-    // === Global Contacts Directory ===
-    /**
-     * Retrieves the list of contacts globally in the Contacts Directory.
-     * @param query Optional filtering and pagination params.
-     * @returns A promise resolving to ListContactsResponse.
-     */
-    listContacts: async (query?: {
-      limit?: number;
-      search?: string;
-      status?: string;
-      cursor?: string;
-    }): Promise<ListContactsResponse> => {
-      const queryParams: Record<string, string> = {};
-      if (query) {
-        if (query.limit !== undefined) queryParams.limit = String(query.limit);
-        if (query.search !== undefined) queryParams.search = query.search;
-        if (query.status !== undefined) queryParams.status = query.status;
-        if (query.cursor !== undefined) queryParams.cursor = query.cursor;
+    listContacts: async (query?: PageQuery): Promise<ListContactsResponse> =>
+      this.request('contacts', { query: pageParameters(query) }),
+
+    lookupContacts: async (data: ContactLookupRequest): Promise<ListContactsResponse> =>
+      this.request('contacts/lookup', { method: 'POST', body: data }),
+
+    getContact: async (contactId: string): Promise<GetContactResponse> =>
+      this.request(`contacts/${contactIdSegment(contactId)}`),
+
+    createContact: async (contact: CreateContactRequest): Promise<UpsertContactResponse> =>
+      this.request('contacts', { method: 'POST', body: contact }),
+
+    updateContact: async (contactId: string, contact: UpdateContactRequest): Promise<UpsertContactResponse> =>
+      this.request(`contacts/${contactIdSegment(contactId)}`, { method: 'PATCH', body: contact }),
+
+    addContactDetail: async (contactId: string, detail: CreateContactDetailRequest): Promise<ContactDetailResponse> =>
+      this.request(`contacts/${contactIdSegment(contactId)}/details`, { method: 'POST', body: detail }),
+
+    getContactDetail: async (contactId: string, detailKey: string): Promise<ContactDetailResponse> =>
+      this.request(`contacts/${contactIdSegment(contactId)}/details/${encodeURIComponent(detailKey)}`),
+
+    updateContactDetail: async (contactId: string, detailKey: string, detail: UpdateContactDetailRequest): Promise<ContactDetailResponse> =>
+      this.request(`contacts/${contactIdSegment(contactId)}/details/${encodeURIComponent(detailKey)}`, { method: 'PATCH', body: detail }),
+
+    deleteContactDetail: async (contactId: string, detailKey: string): Promise<ContactDetailResponse> =>
+      this.request(`contacts/${contactIdSegment(contactId)}/details/${encodeURIComponent(detailKey)}`, { method: 'DELETE' }),
+
+    deleteContacts: async (contactIds: string[]): Promise<DeleteContactResponse> => {
+      if (!contactIds.length || contactIds.length > 100 || new Set(contactIds).size !== contactIds.length) {
+        throw new SimplySendValidationError('Provide between 1 and 100 distinct contact IDs', 'contactIds');
       }
-      return this.request<ListContactsResponse>('contacts', { query: queryParams });
+      contactIds.forEach(contactIdSegment);
+      return this.request('contacts', { method: 'DELETE', body: { contactIds } });
     },
 
-    /**
-     * Retrieves details for a specific contact from the directory, including list memberships.
-     * @param contactIdentifier The secure contact identifier (e.g. 'email_md5' or 'phone_md5').
-     * @returns A promise resolving to GetContactResponse.
-     */
-    getContact: async (contactIdentifier: string): Promise<GetContactResponse> => {
-      if (!contactIdentifier) {
-        throw new SimplySendValidationError('Contact identifier is required', 'contactIdentifier');
-      }
-      if (!contactIdentifier.startsWith('email_') && !contactIdentifier.startsWith('phone_')) {
-        throw new SimplySendValidationError('Contact identifier must be a secure hashed value (e.g. \'email_md5\' or \'phone_md5\')', 'contactIdentifier');
-      }
-      return this.request<GetContactResponse>(`contacts/${encodeURIComponent(contactIdentifier)}`);
-    },
+    deleteAllContacts: async (): Promise<ContactDeletionJobResponse> =>
+      this.request('contacts/all', { method: 'DELETE' }),
 
-    /**
-     * Creates a new contact profile in the directory.
-     * @param contact Profile data including email or phone.
-     * @returns A promise resolving to UpsertContactResponse.
-     */
-    createContact: async (contact: Partial<Contact>): Promise<UpsertContactResponse> => {
-      if (!contact.email && !contact.phone) {
-        throw new SimplySendValidationError('Either email or phone is required to create a contact', 'email');
-      }
-      return this.request<UpsertContactResponse>('contacts', {
-        method: 'POST',
-        body: contact,
-      });
-    },
+    getContactDeletionJob: async (jobId: string): Promise<ContactDeletionJobResponse> =>
+      this.request(`contacts/deletion-jobs/${resourceIdSegment(jobId, 'jobId')}`),
 
-    /**
-     * Updates an existing global contact profile.
-     * @param contactIdentifier The secure contact identifier (e.g. 'email_md5' or 'phone_md5').
-     * @param contact Profile data to set.
-     * @returns A promise resolving to UpsertContactResponse.
-     */
-    updateContact: async (contactIdentifier: string, contact: Partial<Contact>): Promise<UpsertContactResponse> => {
-      if (!contactIdentifier) {
-        throw new SimplySendValidationError('Contact identifier is required', 'contactIdentifier');
-      }
-      if (!contactIdentifier.startsWith('email_') && !contactIdentifier.startsWith('phone_')) {
-        throw new SimplySendValidationError('Contact identifier must be a secure hashed value (e.g. \'email_md5\' or \'phone_md5\')', 'contactIdentifier');
-      }
-      return this.request<UpsertContactResponse>(`contacts/${encodeURIComponent(contactIdentifier)}`, {
-        method: 'PATCH',
-        body: contact,
-      });
-    },
-
-    /**
-     * Deletes a contact profile globally from the Contacts Directory (retaining unsubscribe compliance logs).
-     * @param contactIdentifier The secure contact identifier (e.g. 'email_md5' or 'phone_md5').
-     * @returns A promise resolving to DeleteContactResponse.
-     */
-    deleteContact: async (contactIdentifier: string): Promise<DeleteContactResponse> => {
-      if (!contactIdentifier) {
-        throw new SimplySendValidationError('Contact identifier is required', 'contactIdentifier');
-      }
-      if (!contactIdentifier.startsWith('email_') && !contactIdentifier.startsWith('phone_')) {
-        throw new SimplySendValidationError('Contact identifier must be a secure hashed value (e.g. \'email_md5\' or \'phone_md5\')', 'contactIdentifier');
-      }
-      return this.request<DeleteContactResponse>(`contacts/${encodeURIComponent(contactIdentifier)}`, {
-        method: 'DELETE',
-      });
-    },
+    listContactSubscriptions: async (contactId: string, query?: PageQuery & { groupId?: string }): Promise<ListSubscribersResponse> =>
+      this.request(`contacts/${contactIdSegment(contactId)}/subscriptions`, {
+        query: { ...pageParameters(query), ...(query?.groupId && { groupId: query.groupId }) },
+      }),
 
     // === Subscription Groups ===
     /**
@@ -1076,129 +1063,33 @@ export class SimplySendWebSetupClient {
     },
 
     // === Group Subscribers (Memberships) ===
-    /**
-     * Lists subscribers within a specific subscription group.
-     * @param subscriptionGroupId The target subscription group ID.
-     * @param query Optional filtering and pagination parameters.
-     * @returns A promise resolving to ListSubscribersResponse.
-     */
-    listSubscribers: async (
-      subscriptionGroupId: string,
-      query?: {
-        limit?: number;
-        search?: string;
-        isActive?: boolean | string;
-        cursor?: string;
-      }
-    ): Promise<ListSubscribersResponse> => {
-      if (!subscriptionGroupId) {
-        throw new SimplySendValidationError('Subscription Group ID (subscriptionGroupId) is required', 'subscriptionGroupId');
-      }
-      const queryParams: Record<string, string> = {};
-      if (query) {
-        if (query.limit !== undefined) queryParams.limit = String(query.limit);
-        if (query.search !== undefined) queryParams.search = query.search;
-        if (query.isActive !== undefined) queryParams.isActive = String(query.isActive);
-        if (query.cursor !== undefined) queryParams.cursor = query.cursor;
-      }
-      return this.request<ListSubscribersResponse>(`contacts/subscription-groups/${resourceIdSegment(subscriptionGroupId, 'subscriptionGroupId')}/subscriptions`, {
-        query: queryParams,
-      });
-    },
+    listSubscribers: async (groupId: string, query?: PageQuery & { contactId?: string; isActive?: boolean }): Promise<ListSubscribersResponse> =>
+      this.request(subscriptionPath(groupId), {
+        query: {
+          ...pageParameters(query),
+          ...(query?.isActive !== undefined && { isActive: String(query.isActive) }),
+          ...(query?.contactId && { contactId: query.contactId }),
+        },
+      }),
 
-    /**
-     * Subscribes a contact to a subscription group. Fails if the contact does not exist globally.
-     * @param subscriptionGroupId The target subscription group ID.
-     * @param subscriber Subscriber request data containing email, phone, or contactIdentifier (one of these must be provided).
-     * @returns A promise resolving to AddSubscriberResponse.
-     */
-    addSubscriber: async (subscriptionGroupId: string, subscriber: SubscriberRequest): Promise<AddSubscriberResponse> => {
-      if (!subscriptionGroupId) {
-        throw new SimplySendValidationError('Subscription Group ID (subscriptionGroupId) is required', 'subscriptionGroupId');
-      }
-      if (!subscriber.email && !subscriber.contactIdentifier && !subscriber.phone) {
-        throw new SimplySendValidationError('Subscriber identifier (email, phone, or contactIdentifier) is required', 'subscriber');
-      }
-      return this.request<AddSubscriberResponse>(`contacts/subscription-groups/${resourceIdSegment(subscriptionGroupId, 'subscriptionGroupId')}/subscriptions`, {
-        method: 'POST',
-        body: subscriber,
-      });
-    },
+    addSubscriber: async (groupId: string, subscriber: SubscriberRequest): Promise<AddSubscriberResponse> =>
+      this.request(subscriptionPath(groupId), { method: 'POST', body: subscriber }),
 
-    /**
-     * Retrieves subscription membership details for a specific subscriber in a group.
-     * @param subscriptionGroupId The subscription group ID.
-     * @param contactIdentifier The secure contact identifier (e.g. 'email_md5' or 'phone_md5').
-     * @returns A promise resolving to SubscriberResponse.
-     */
-    getSubscriber: async (subscriptionGroupId: string, contactIdentifier: string): Promise<SubscriberResponse> => {
-      if (!subscriptionGroupId) {
-        throw new SimplySendValidationError('Subscription Group ID (subscriptionGroupId) is required', 'subscriptionGroupId');
-      }
-      if (!contactIdentifier) {
-        throw new SimplySendValidationError('Contact identifier is required', 'contactIdentifier');
-      }
-      if (!contactIdentifier.startsWith('email_') && !contactIdentifier.startsWith('phone_')) {
-        throw new SimplySendValidationError('Contact identifier must be a secure hashed value (e.g. \'email_md5\' or \'phone_md5\')', 'contactIdentifier');
-      }
-      return this.request<SubscriberResponse>(
-        `contacts/subscription-groups/${resourceIdSegment(subscriptionGroupId, 'subscriptionGroupId')}/subscriptions/${encodeURIComponent(contactIdentifier)}`
-      );
-    },
+    getSubscriber: async (groupId: string, selector: SubscriptionSelector): Promise<AddSubscriberResponse> =>
+      this.request(subscriptionPath(groupId) + '/lookup', { method: 'POST', body: selector }),
 
-    /**
-     * Updates membership fields (e.g. toggling active status) for a subscriber.
-     * @param subscriptionGroupId The subscription group ID.
-     * @param contactIdentifier The secure contact identifier (e.g. 'email_md5' or 'phone_md5').
-     * @param subscriber Partial subscriber fields to update.
-     * @returns A promise resolving to AddSubscriberResponse.
-     */
-    updateSubscriber: async (
-      subscriptionGroupId: string,
-      contactIdentifier: string,
-      subscriber: Partial<SubscriberRequest>
-    ): Promise<AddSubscriberResponse> => {
-      if (!subscriptionGroupId) {
-        throw new SimplySendValidationError('Subscription Group ID (subscriptionGroupId) is required', 'subscriptionGroupId');
-      }
-      if (!contactIdentifier) {
-        throw new SimplySendValidationError('Contact identifier is required', 'contactIdentifier');
-      }
-      if (!contactIdentifier.startsWith('email_') && !contactIdentifier.startsWith('phone_')) {
-        throw new SimplySendValidationError('Contact identifier must be a secure hashed value (e.g. \'email_md5\' or \'phone_md5\')', 'contactIdentifier');
-      }
-      return this.request<AddSubscriberResponse>(
-        `contacts/subscription-groups/${resourceIdSegment(subscriptionGroupId, 'subscriptionGroupId')}/subscriptions/${encodeURIComponent(contactIdentifier)}`,
-        {
-          method: 'PATCH',
-          body: subscriber,
-        }
-      );
-    },
+    updateSubscriber: async (groupId: string, data: SubscriptionSelector & { isActive: false; reason?: string }): Promise<AddSubscriberResponse> =>
+      this.request(subscriptionPath(groupId), { method: 'PATCH', body: data }),
 
-    /**
-     * Unsubscribes/removes a contact from a subscription group.
-     * @param subscriptionGroupId The subscription group ID.
-     * @param contactIdentifier The secure contact identifier (e.g. 'email_md5' or 'phone_md5').
-     * @returns A promise resolving to DeleteSubscriberResponse.
-     */
-    deleteSubscriber: async (subscriptionGroupId: string, contactIdentifier: string): Promise<DeleteSubscriberResponse> => {
-      if (!subscriptionGroupId) {
-        throw new SimplySendValidationError('Subscription Group ID (subscriptionGroupId) is required', 'subscriptionGroupId');
-      }
-      if (!contactIdentifier) {
-        throw new SimplySendValidationError('Contact identifier is required', 'contactIdentifier');
-      }
-      if (!contactIdentifier.startsWith('email_') && !contactIdentifier.startsWith('phone_')) {
-        throw new SimplySendValidationError('Contact identifier must be a secure hashed value (e.g. \'email_md5\' or \'phone_md5\')', 'contactIdentifier');
-      }
-      return this.request<DeleteSubscriberResponse>(
-        `contacts/subscription-groups/${resourceIdSegment(subscriptionGroupId, 'subscriptionGroupId')}/subscriptions/${encodeURIComponent(contactIdentifier)}`,
-        {
-          method: 'DELETE',
-        }
-      );
-    },
+    deleteSubscriber: async (groupId: string, selector: SubscriptionSelector): Promise<DeleteSubscriberResponse> =>
+      this.request(subscriptionPath(groupId), { method: 'DELETE', body: selector }),
+
+    deleteAllSubscribers: async (groupId: string): Promise<SubscriptionDeletionJobResponse> =>
+      this.request(subscriptionPath(groupId) + '/all', { method: 'DELETE' }),
+
+    getSubscriptionDeletionJob: async (groupId: string, jobId: string): Promise<SubscriptionDeletionJobResponse> =>
+      this.request(subscriptionPath(groupId) + '/deletion-jobs/' + resourceIdSegment(jobId, 'jobId')),
+
   };
 
   // -------------------------------------------------------------
@@ -1277,10 +1168,10 @@ export class SimplySendWebSetupClient {
   public readonly webhooks = {
     /**
      * Lists all webhooks.
-     * @returns An array of Webhook configurations.
+     * @returns A page of webhooks and a continuation cursor.
      */
-    list: async (): Promise<Webhook[]> => {
-      return this.request<Webhook[]>('webhooks');
+    list: async (query?: PageQuery): Promise<ListWebhooksResponse> => {
+      return this.request<ListWebhooksResponse>('webhooks', { query: pageParameters(query) });
     },
 
     /**

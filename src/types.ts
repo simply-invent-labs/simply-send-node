@@ -595,119 +595,137 @@ export interface SubscriptionGroup {
 /**
  * Represents a global directory contact.
  */
+export interface ContactDetailMetadata {
+  label?: string | null;
+  preferred?: boolean;
+}
+
+export interface ContactMethodInput extends ContactDetailMetadata {
+  value: string;
+}
+
+export interface ContactAddressInput extends ContactDetailMetadata {
+  lines: string[];
+  country: string;
+  city?: string | null;
+  region?: string | null;
+  postalCode?: string | null;
+}
+
+export type CreateContactDetailRequest =
+  | (ContactMethodInput & { type: 'email' | 'phone' })
+  | (ContactAddressInput & { type: 'address' });
+export type UpdateContactDetailRequest = Partial<ContactMethodInput> | Partial<ContactAddressInput>;
+export type ContactDetail = {
+  detailKey: string;
+  label: string | null;
+  preferred: boolean;
+  createdAt: string;
+  updatedAt: string;
+} & ({ type: 'email' | 'phone'; normalizedValue: string } |
+  (Required<ContactAddressInput> & { type: 'address' }));
+
 export interface Contact {
-  contactIdentifier?: string;
-  email?: string;
-  firstName?: string;
-  lastName?: string;
-  phone?: string;
-  globalStatus?: 'active' | 'unsubscribed' | 'bounced' | 'complained' | 'suppressed';
-  consentMethod?: 'double_opt_in' | 'single_opt_in' | 'imported' | 'web_form' | 'implicit_api' | 'other' | string;
-  consentDetails?: string;
-  consentIpAddress?: string;
-  consentUserAgent?: string;
-  consentTimestamp?: string;
-  source?: string;
-  addedBy?: string;
-  customFields?: Record<string, any>;
-  createdAt?: string;
-  updatedAt?: string;
-}
-
-/**
- * Represents the request payload to subscribe or update a contact list membership.
- */
-export interface SubscriberRequest {
-  /**
-   * Existing contact identifier (e.g. 'email_md5' or 'phone_md5').
-   * Either email, phone, or contactIdentifier must be provided.
-   */
-  contactIdentifier?: string;
-
-  /**
-   * Existing contact email address to subscribe.
-   * Either email, phone, or contactIdentifier must be provided.
-   */
-  email?: string;
-
-  /**
-   * Existing contact phone number to subscribe.
-   * Either email, phone, or contactIdentifier must be provided.
-   */
-  phone?: string;
-  isActive?: boolean;
-  consentMethod?: 'double_opt_in' | 'single_opt_in' | 'imported' | 'web_form' | 'implicit_api' | 'other' | string;
-  consentDetails?: string;
-  consentIpAddress?: string;
-  consentUserAgent?: string;
-  source?: string;
-  customFields?: Record<string, any>;
-}
-
-/**
- * Represents subscriber membership details, merged with contact details.
- */
-export interface SubscriberResponse {
-  contactIdentifier?: string;
-  email?: string;
-  subscriptionGroupId: string;
-  userId: string;
-  isActive: boolean;
-  joinedAt: string;
-  source: string;
-  consentMethod?: string;
-  consentDetails?: string;
+  contactId: string;
+  workspaceId: string;
   firstName: string | null;
   lastName: string | null;
-  phone: string | null;
-  globalStatus: string;
-  customFields: Record<string, any>;
-  subscriptionId: string;
+  customFields: Record<string, unknown>;
+  tags: string[];
+  source: string;
+  details: ContactDetail[];
+  createdAt: string;
+  updatedAt: string;
 }
 
-// Wrapper responses
-export interface ListContactsResponse {
-  success: boolean;
-  data: {
-    contacts: Contact[];
-    count: number;
-    nextCursor?: string | null;
-  };
+export interface UpdateContactRequest {
+  firstName?: string | null;
+  lastName?: string | null;
+  customFields?: Record<string, unknown>;
+  tags?: string[];
 }
 
-export interface GetContactResponse {
-  success: boolean;
-  data: {
-    contact: Contact;
-    memberships: Array<{
-      subscriptionGroupId: string;
-      joinedAt: string;
-      isActive: boolean;
-      source: string;
-    }>;
-  };
+export interface CreateContactRequest extends UpdateContactRequest {
+  source?: string;
+  emails?: Array<string | ContactMethodInput>;
+  phones?: Array<string | ContactMethodInput>;
+  addresses?: ContactAddressInput[];
 }
 
-export interface UpsertContactResponse {
+export interface PaginatedResponse<T> {
   success: boolean;
-  data: {
-    contact: Contact;
-  };
+  data: T & { message: string; nextCursor: string | null };
 }
 
-export interface DeleteContactResponse {
-  success: boolean;
-  data: {
-    message: string;
-  };
+export type ListDomainsResponse = PaginatedResponse<{ domains: Domain[]; total: number }>;
+export type ListDomainGroupsResponse = PaginatedResponse<{ groups: DomainGroup[]; total: number }>;
+export type ListWebhooksResponse = PaginatedResponse<{ webhooks: Webhook[]; count: number }>;
+
+export interface PageQuery {
+  limit?: number;
+  cursor?: string;
 }
+
+export interface ContactLookupRequest extends PageQuery {
+  type: 'email' | 'phone';
+  value: string;
+}
+
+export type SubscriberRequest = {
+  contactId: string;
+  consent: { method: 'single_opt_in' | 'imported' | 'web_form' | 'other'; details: string };
+} & ({ email: string; detailKey?: never } | { detailKey: string; email?: never });
+
+export interface SubscriptionSelector {
+  type: 'email';
+  value: string;
+}
+
+export interface SubscriberResponse {
+  detailKey: string;
+  groupId: string;
+  contactId: string;
+  email: string;
+  isActive: boolean;
+  joinedAt: string;
+  updatedAt: string;
+  consent: { method: string; details: string | Record<string, unknown> | null; timestamp: string; ipAddress: string | null; userAgent: string | null } | null;
+  leftAt?: string;
+  leaveReason?: string;
+}
+
+export interface ContactResponse<T extends object> {
+  success: boolean;
+  data: T & { message: string };
+}
+
+export type ListContactsResponse = ContactResponse<{ contacts: Contact[]; nextCursor: string | null }>;
+export type GetContactResponse = ContactResponse<{ contact: Contact }>;
+export type UpsertContactResponse = GetContactResponse;
+export type ContactDetailResponse = ContactResponse<{ detail: ContactDetail }>;
+export type DeleteContactResponse = ContactResponse<{
+  results: Array<{ contactId: string; deleted: true; contact: Contact } |
+    { contactId: string; deleted: false; error?: string }>;
+}>;
+
+export interface ContactDeletionJob {
+  jobId: string;
+  status: 'queued' | 'running' | 'completed' | 'partial_failure' | 'failed';
+  requestedAt: string;
+  completedAt?: string;
+  deleted: number;
+  failed: number;
+}
+
+export type ContactDeletionJobResponse = ContactResponse<{ job: ContactDeletionJob }>;
+export type SubscriptionDeletionJobResponse = ContactResponse<{ job: ContactDeletionJob & { groupId: string } }>;
 
 export interface ListSubscriptionGroupsResponse {
   success: boolean;
   data: {
     groups: SubscriptionGroup[];
     count: number;
-    nextCursor?: string | null;
+    nextCursor: string | null;
   };
 }
 
@@ -760,40 +778,9 @@ export interface DeleteSubscriptionGroupResponse {
   };
 }
 
-export interface ListSubscribersResponse {
-  success: boolean;
-  data: {
-    subscribers: SubscriberResponse[];
-    count: number;
-    nextCursor?: string | null;
-  };
-}
-
-export interface AddSubscriberResponse {
-  success: boolean;
-  data: {
-    message: string;
-    subscriber: {
-      subscriptionGroupId: string;
-      contactIdentifier?: string;
-      email?: string;
-      phone?: string;
-      userId: string;
-      isActive: boolean;
-      joinedAt: string;
-      source: string;
-      consentMethod?: string;
-      consentDetails?: string;
-    };
-  };
-}
-
-export interface DeleteSubscriberResponse {
-  success: boolean;
-  data: {
-    message: string;
-  };
-}
+export type ListSubscribersResponse = ContactResponse<{ subscriptions: SubscriberResponse[]; nextCursor: string | null }>;
+export type AddSubscriberResponse = ContactResponse<{ subscription: SubscriberResponse }>;
+export type DeleteSubscriberResponse = AddSubscriberResponse;
 
 // -------------------------------------------------------------
 // Deliverability Investigation API Types
@@ -953,7 +940,7 @@ export interface ListEmailTemplatesResponse {
   data: {
     templates: EmailTemplate[];
     count: number;
-    nextCursor?: string | null;
+    nextCursor: string | null;
   };
 }
 
@@ -1030,7 +1017,7 @@ export interface ListComplianceTemplatesResponse {
   data: {
     templates: ComplianceTemplate[];
     count: number;
-    nextCursor?: string | null;
+    nextCursor: string | null;
   };
 }
 

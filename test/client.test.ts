@@ -625,13 +625,13 @@ test('SimplySendWebSetupClient Contacts & Subscribers API', async (t) => {
 
   await t.test('contacts.listContacts() should invoke GET /web-setup/contacts', async () => {
     const fetchMock = mock.fn(async (url: any, options: any) => {
-      assert.strictEqual(url, 'https://wapi.simplysend.email/web-setup/contacts?limit=10&search=john');
+      assert.strictEqual(url, 'https://wapi.simplysend.email/web-setup/contacts?limit=10&cursor=cursor-example');
       assert.strictEqual(options.method, 'GET');
-      return new Response(JSON.stringify({ success: true, data: { contacts: [], count: 0 } }), { status: 200 });
+      return new Response(JSON.stringify({ success: true, data: { message: 'Contacts retrieved successfully', contacts: [], nextCursor: null } }), { status: 200 });
     });
     global.fetch = fetchMock as any;
 
-    const res = await client.contacts.listContacts({ limit: 10, search: 'john' });
+    const res = await client.contacts.listContacts({ limit: 10, cursor: 'cursor-example' });
     assert.strictEqual(res.success, true);
     mock.restoreAll();
   });
@@ -639,21 +639,21 @@ test('SimplySendWebSetupClient Contacts & Subscribers API', async (t) => {
   await t.test('contacts.getContact() should throw validation error if identifier format is invalid', async () => {
     await assert.rejects(
       () => client.contacts.getContact('user@test.com'),
-      (err: any) => err instanceof SimplySendValidationError && err.field === 'contactIdentifier'
+      (err: any) => err instanceof SimplySendValidationError && err.field === 'contactId'
     );
   });
 
   await t.test('contacts.getContact() should invoke GET /web-setup/contacts/{contactIdentifier}', async () => {
     const fetchMock = mock.fn(async (url: any, options: any) => {
-      assert.strictEqual(url, 'https://wapi.simplysend.email/web-setup/contacts/email_4832981775432a1383848b8137350438');
+      assert.strictEqual(url, 'https://wapi.simplysend.email/web-setup/contacts/ct_example');
       assert.strictEqual(options.method, 'GET');
-      return new Response(JSON.stringify({ success: true, data: { contact: { email: 'user@test.com' }, memberships: [] } }), { status: 200 });
+      return new Response(JSON.stringify({ success: true, data: { contact: { contactId: 'ct_example', details: [] } } }), { status: 200 });
     });
     global.fetch = fetchMock as any;
 
-    const res = await client.contacts.getContact('email_4832981775432a1383848b8137350438');
+    const res = await client.contacts.getContact('ct_example');
     assert.strictEqual(res.success, true);
-    assert.strictEqual(res.data.contact.email, 'user@test.com');
+    assert.strictEqual(res.data.contact.contactId, 'ct_example');
     mock.restoreAll();
   });
 
@@ -662,13 +662,13 @@ test('SimplySendWebSetupClient Contacts & Subscribers API', async (t) => {
       assert.strictEqual(url, 'https://wapi.simplysend.email/web-setup/contacts');
       assert.strictEqual(options.method, 'POST');
       const body = JSON.parse(options.body);
-      assert.strictEqual(body.email, 'user@test.com');
+      assert.deepStrictEqual(body.emails, ['user@test.com']);
       assert.strictEqual(body.firstName, 'John');
       return new Response(JSON.stringify({ success: true, data: { contact: { email: 'user@test.com', firstName: 'John' } } }), { status: 201 });
     });
     global.fetch = fetchMock as any;
 
-    const res = await client.contacts.createContact({ email: 'user@test.com', firstName: 'John' });
+    const res = await client.contacts.createContact({ emails: ['user@test.com'], phones: [], addresses: [], firstName: 'John' });
     assert.strictEqual(res.success, true);
     assert.strictEqual(res.data.contact.firstName, 'John');
     mock.restoreAll();
@@ -676,31 +676,30 @@ test('SimplySendWebSetupClient Contacts & Subscribers API', async (t) => {
 
   await t.test('contacts.updateContact() should invoke PATCH /web-setup/contacts/{contactIdentifier}', async () => {
     const fetchMock = mock.fn(async (url: any, options: any) => {
-      assert.strictEqual(url, 'https://wapi.simplysend.email/web-setup/contacts/email_4832981775432a1383848b8137350438');
+      assert.strictEqual(url, 'https://wapi.simplysend.email/web-setup/contacts/ct_example');
       assert.strictEqual(options.method, 'PATCH');
       const body = JSON.parse(options.body);
       assert.strictEqual(body.firstName, 'John');
-      return new Response(JSON.stringify({ success: true, data: { contact: { email: 'user@test.com', firstName: 'John' } } }), { status: 200 });
+      return new Response(JSON.stringify({ success: true, data: { contact: { contactId: 'ct_example', details: [], firstName: 'John' } } }), { status: 200 });
     });
     global.fetch = fetchMock as any;
 
-    const res = await client.contacts.updateContact('email_4832981775432a1383848b8137350438', { firstName: 'John' });
+    const res = await client.contacts.updateContact('ct_example', { firstName: 'John' });
     assert.strictEqual(res.success, true);
     assert.strictEqual(res.data.contact.firstName, 'John');
     mock.restoreAll();
   });
 
-  await t.test('contacts.deleteContact() should invoke DELETE /web-setup/contacts/{contactIdentifier}', async () => {
+  await t.test('contacts.deleteContacts() should invoke DELETE with an ID array', async () => {
     const fetchMock = mock.fn(async (url: any, options: any) => {
-      assert.strictEqual(url, 'https://wapi.simplysend.email/web-setup/contacts/email_4832981775432a1383848b8137350438');
+      assert.strictEqual(url, 'https://wapi.simplysend.email/web-setup/contacts');
       assert.strictEqual(options.method, 'DELETE');
-      return new Response(JSON.stringify({ success: true, data: { message: 'Deleted' } }), { status: 200 });
+      assert.deepEqual(JSON.parse(options.body), { contactIds: ['ct_example'] });
+      return new Response(JSON.stringify({ success: true, data: { message: 'Deleted', results: [{ contactId: 'ct_example', deleted: true }] } }), { status: 200 });
     });
     global.fetch = fetchMock as any;
-
-    const res = await client.contacts.deleteContact('email_4832981775432a1383848b8137350438');
-    assert.strictEqual(res.success, true);
-    assert.strictEqual(res.data.message, 'Deleted');
+    const res = await client.contacts.deleteContacts(['ct_example']);
+    assert.strictEqual(res.data.results[0].deleted, true);
     mock.restoreAll();
   });
 
@@ -726,13 +725,32 @@ test('SimplySendWebSetupClient Contacts & Subscribers API', async (t) => {
       assert.strictEqual(options.method, 'POST');
       const body = JSON.parse(options.body);
       assert.strictEqual(body.email, 'sub@test.com');
-      return new Response(JSON.stringify({ success: true, data: { message: 'Added', subscriber: { email: 'sub@test.com' } } }), { status: 201 });
+      return new Response(JSON.stringify({ success: true, data: { message: 'Added', subscription: { email: 'sub@test.com' } } }), { status: 201 });
     });
     global.fetch = fetchMock as any;
 
-    const res = await client.contacts.addSubscriber('list_123', { email: 'sub@test.com', isActive: true });
+    const res = await client.contacts.addSubscriber('list_123', { contactId: 'ct_123', email: 'sub@test.com', consent: { method: 'web_form', details: 'Signup form' } });
     assert.strictEqual(res.success, true);
-    assert.strictEqual(res.data.subscriber.email, 'sub@test.com');
+    assert.strictEqual(res.data.subscription.email, 'sub@test.com');
+    mock.restoreAll();
+  });
+
+  await t.test('subscription methods use an exact email in the JSON body', async () => {
+    const selector = { type: 'email', value: 'family@example.com' } as const;
+    const root = 'https://wapi.simplysend.email/web-setup/contacts/subscription-groups/list_123/subscriptions';
+    const fetchMock = mock.fn(async (url: any, options: any) => {
+      assert.equal(url, root + (options.method === 'POST' ? '/lookup' : ''));
+      const body = JSON.parse(options.body);
+      assert.equal(body.type, selector.type);
+      assert.equal(body.value, selector.value);
+      if (options.method === 'PATCH') assert.equal(body.isActive, false);
+      return new Response(JSON.stringify({ success: true, data: { message: 'OK', subscription: { email: selector.value } } }), { status: 200 });
+    });
+    global.fetch = fetchMock as any;
+    assert.equal((await client.contacts.getSubscriber('list_123', selector)).data.subscription.email, selector.value);
+    await client.contacts.updateSubscriber('list_123', { ...selector, isActive: false });
+    await client.contacts.deleteSubscriber('list_123', selector);
+    assert.equal(fetchMock.mock.calls.length, 3);
     mock.restoreAll();
   });
 });
@@ -1044,5 +1062,30 @@ test('regional domain use cases retain public IDs and support the array convenie
     assert.deepEqual(await client.getUseCases(), useCases);
   } finally {
     globalThis.fetch = originalFetch;
+  }
+});
+
+test('Web Setup list methods expose cursor pagination', async () => {
+  const client = new SimplySendWebSetupClient({ accountId: 'acc_123', apiKey: 'wapi_key_789' });
+  const calls: string[] = [];
+  const originalFetch = global.fetch;
+  global.fetch = (async (url: string | URL | Request) => {
+    calls.push(String(url));
+    return new Response(JSON.stringify({ success: true, data: { message: 'Retrieved', nextCursor: null } }), { status: 200 });
+  }) as typeof fetch;
+  try {
+    const query = { limit: 25, cursor: 'continuation' };
+    await client.domains.list(query);
+    await client.domainGroups.list(query);
+    await client.domainGroups.getByOwner('owner-1', query);
+    await client.webhooks.list(query);
+    for (const url of calls) {
+      const parsed = new URL(url);
+      assert.equal(parsed.searchParams.get('limit'), '25');
+      assert.equal(parsed.searchParams.get('cursor'), 'continuation');
+    }
+    assert.equal(calls.length, 4);
+  } finally {
+    global.fetch = originalFetch;
   }
 });

@@ -458,39 +458,29 @@ console.log("Verification records:", newDomain.dnsRecords);
 // PATCH /web-setup/domain-groups/{groupId}
 // https://simplysend.dev/docs/api/domain-groups/update
 
-// 2. Create a Contact profile globally in the Contacts Directory
-// Note: Contacts must exist globally before they can be subscribed to groups.
+// 2. Create a contact in the workspace directory.
 const contactResponse = await client.contacts.createContact({
-  email: "alice.smith@example.com",
+  emails: ["alice.smith@example.com"],
   firstName: "Alice",
   lastName: "Smith",
-  phone: "+1234567890",
-  globalStatus: "active",
-  consentMethod: "single_opt_in",
-  consentDetails:
-    "User checked physical agreement box during customer onboarding",
+  phones: ["+12025550123"],
 });
-console.log("Contact created:", contactResponse.data.contact);
+const { contact } = contactResponse.data;
 
-// 3. Create a Subscription Group (audience list)
+// 3. Create a subscription group.
 const groupResponse = await client.contacts.createSubscriberGroup({
   name: "Newsletter List",
   description: "Monthly updates newsletter list",
 });
 const subscriptionGroupId = groupResponse.data.group.subscriptionGroupId!;
-console.log("Group created:", groupResponse.data.group);
 
-// 4. Subscribe the contact to the group list
-const subscriptionResponse = await client.contacts.addSubscriber(
-  subscriptionGroupId,
-  {
-    email: "new-user@example.com",
-    isActive: true,
-    consentMethod: "single_opt_in",
-    consentDetails: "Footer newsletter subscription form",
-  },
-);
-console.log("Subscribed to group:", subscriptionResponse.data.subscriber);
+// 4. Subscribe the contact's email with its consent evidence.
+const subscriptionResponse = await client.contacts.addSubscriber(subscriptionGroupId, {
+  contactId: contact.contactId,
+  email: "alice.smith@example.com",
+  consent: { method: "single_opt_in", details: "Footer newsletter signup" },
+});
+console.log("Subscription:", subscriptionResponse.data.subscription);
 
 // 5. Register a Webhook to subscribe to inbound email received events
 const newWebhook = await client.webhooks.create({
