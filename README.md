@@ -42,6 +42,28 @@ npm install simplysend
 
 ---
 
+## What's New in v8
+
+v8 updates contacts, subscription memberships, and list pagination to match the current Web Setup API. It adds exact email and phone contact lookup, individual contact detail operations, contact subscription listing, and deletion jobs for all contacts or all subscriptions in a group.
+
+### Breaking changes and migrating from v7
+
+Install v8 with:
+
+```bash
+npm install simplysend@^8.0.0
+```
+
+- Contact creation accepts `emails`, `phones`, and `addresses` arrays. Contact responses contain `contactId` and a `details` array. Use `lookupContacts({ type, value })` to find contacts by a complete email address or phone number, then use `contactId` for contact operations.
+- `deleteContact` is replaced by `deleteContacts`, which takes an array of contact IDs. `updateContact` updates contact fields. Use the contact detail methods to add, update, or remove email addresses, phone numbers, and addresses.
+- `addSubscriber` requires a contact ID, either its email or `detailKey`, and nested consent. `getSubscriber` and `deleteSubscriber` take a `{ type: 'email', value: email }` selector. `updateSubscriber` takes that selector and `isActive: false`. Subscription results are available under `data.subscription`, with consent under `consent`.
+- Contact and subscriber list queries no longer accept `search`. Contact list queries no longer accept `status`; use exact contact lookup when searching by email or phone. Subscriber lists accept `contactId` and `isActive` filters.
+- Domain, domain group, and webhook list methods return paginated response objects instead of arrays. Pass `limit` and `cursor` in the query and use `data.nextCursor` to fetch the next page. `domainGroups.getByOwner` follows the same pattern.
+
+Deploy the corresponding API changes and migrate existing membership data before switching clients to v8. See [Contacts and subscription memberships](docs/contacts-and-subscriptions.md) for request and response details.
+
+---
+
 ## What's New in v7
 
 v7 updates the SDK to match the current Simply Send API contracts. Compared with v6, it adds:
