@@ -138,6 +138,7 @@ Generated from the public landing-page routes and SEO metadata. Regenerate with 
 - [Send Transactional Email with Zapier](https://simplysend.email/docs/guide/integrations/zapier/actions/send-transactional-email) — Configure the Simply Send Zapier action to send a transactional email from an automation workflow.
 - [Use Email Webhook Events in Zapier](https://simplysend.email/docs/guide/integrations/zapier/triggers/webhook-events) — Connect Simply Send webhook events to Zapier workflows and trigger automations from email activity.
 - [Mailbox Setup Guide](https://simplysend.email/docs/guide/mailbox-setup) — Learn about mailbox setup in Simply Send with practical setup guidance, configuration details, and examples.
+- [Meeting Scheduler Guide](https://simplysend.email/docs/guide/meeting-scheduler) — Create availability, share booking pages, and manage meeting invitations.
 - [Rate Limits Guide](https://simplysend.email/docs/guide/rate-limits) — Learn about rate limits in Simply Send with practical setup guidance, configuration details, and examples.
 - [Regions Guide](https://simplysend.email/docs/guide/regions) — Learn about regions in Simply Send with practical setup guidance, configuration details, and examples.
 - [Sandbox Testing Guide](https://simplysend.email/docs/guide/sandbox-testing) — Learn about sandbox testing in Simply Send with practical setup guidance, configuration details, and examples.
