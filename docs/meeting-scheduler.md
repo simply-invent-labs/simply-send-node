@@ -8,6 +8,6 @@ Bookers choose a 30-minute slot, enter their details, and may invite up to three
 
 Use **Mailbox → My Bookings** or the guest management link to manage a booking. Hosts and bookers can cancel; bookers can reschedule at least two hours before the meeting. Both can edit guests subject to their respective change windows. Only the host can change the meeting link or delete an upcoming booking. A cancellation is queued when an active booking is deleted; deleting a cancelled booking does not queue another cancellation. Existing bookings remain manageable after a schedule is deleted.
 
-The booking window is a rolling 30 days. The default active booking limit is 10 per workspace on paid plans and zero on the free tier, configurable up to 100. Each booker can have three active bookings per schedule. A host can receive 30 new bookings per workspace per UTC day, resetting at midnight UTC. Active capacity opens as bookings end or are cancelled.
+The booking window is a rolling 30 days. The default active booking limit is 10 per workspace on paid plans and zero on the free tier, configurable up to 50. Each booker can have three active bookings per schedule. A host can receive 30 new bookings per workspace per UTC day, resetting at midnight UTC. Active capacity opens as bookings end or are cancelled.
 
 See the [Meeting Scheduler guide](https://simplysend.email/docs/guide/meeting-scheduler) for setup and management details.
