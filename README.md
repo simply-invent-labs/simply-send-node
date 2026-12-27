@@ -140,7 +140,7 @@ await client.domains.verifyInboundEmail(domainId);
 
 ## Client Initialization
 
-All three clients support an optional `region`: `us` (United States East), `au` (Australia Sydney), `ca` (Canada Central), or `eu` (Europe Frankfurt). Use credentials created in that region. Omitting it preserves the existing U.S. endpoints; an explicit `baseUrl` takes precedence.
+All three clients support an optional `region`: `us` (United States East), `au` (Australia Sydney), `ca` (Canada Central), or `eu` (Europe Frankfurt). Use credentials created in that region. Omitting it selects the U.S. `.dev` endpoints; an explicit `baseUrl` takes precedence.
 
 ```typescript
 const client = new SimplySendTransactionalClient({
@@ -203,7 +203,7 @@ The SMTP relay's [Character Encoding and Charset guide](https://simplysend.dev/d
 
 Prefer UTF-8 with a MIME-aware SMTP library. A Subject encoded-word such as `=?UTF-8?B?...?=` declares that header's charset; each text body part declares its own charset with `Content-Type: text/html; charset=UTF-8` or `text/plain`. A body declaration does not apply to the subject. Base64 and quoted-printable are transfer encodings, not charset declarations.
 
-For legacy SMTP clients, set **Fallback text encoding (charset)** when creating or editing the application's credential in [SMTP Credentials](https://app.simplysend.email/smtp). The selector is disabled when that credential does not support the setting. The default is **No fallback**, which preserves existing MIME parsing behavior without automatically detecting a legacy encoding.
+For legacy SMTP clients, set **Fallback text encoding (charset)** when creating or editing the application's credential in [SMTP Credentials](https://app.simplysend.dev/smtp). The selector is disabled when that credential does not support the setting. The default is **No fallback**, which preserves existing MIME parsing behavior without automatically detecting a legacy encoding.
 
 With a fallback selected:
 
@@ -216,7 +216,7 @@ For example, with Windows-1252 selected, an unlabelled CP1252 subject uses that 
 
 ## Sandbox Testing
 
-Use a Sandbox workspace to test your integration without sending external email or affecting live sender reputation. Sandbox uses the same `SimplySendTransactionalClient`, `SimplySendMarketingClient`, endpoints, and SMTP relay as a Live workspace; initialize the SDK with credentials created in the sandbox workspace. The Transactional API endpoint is `https://tapi.simplysend.email/send` and the Marketing API endpoint is `https://mapi.simplysend.email/send`; there is no separate sandbox endpoint.
+Use a Sandbox workspace to test your integration without sending external email or affecting live sender reputation. Sandbox uses the same `SimplySendTransactionalClient`, `SimplySendMarketingClient`, endpoints, and SMTP relay as a Live workspace; initialize the SDK with credentials created in the sandbox workspace. The Transactional API endpoint is `https://tapi.simplysend.dev/send` and the Marketing API endpoint is `https://mapi.simplysend.dev/send`; there is no separate sandbox endpoint.
 
 Set up a Sandbox in nine small steps:
 
@@ -265,7 +265,7 @@ const response = await sandboxClient.email.send({
 console.log(response.data);
 ```
 
-A sandbox request is acknowledged and marked as simulated after validation passes and its simulation is recorded and submitted for event processing. Transactional responses retain `from`, `totalRecipients`, and recipient details; Marketing responses also retain their `jobId`. Email records and lifecycle events are processed asynchronously. To inspect simulated message content and event sequences, open **Virtual Inbox** in the sandbox workspace at [app.simplysend.email/virtual-inbox](https://app.simplysend.email/virtual-inbox). It is a read-only view of synthetic sandbox messages, not a configurable mailbox. Active webhooks receive the normal lifecycle event with `data.object.simulated: true` and `data.object.environment: "sandbox"`; route those test events away from production automation. Sandbox supports up to 10 API or SMTP sends per workspace per minute. Email content, previews, event history, and related analytics expire after five days and are removed asynchronously.
+A sandbox request is acknowledged and marked as simulated after validation passes and its simulation is recorded and submitted for event processing. Transactional responses retain `from`, `totalRecipients`, and recipient details; Marketing responses also retain their `jobId`. Email records and lifecycle events are processed asynchronously. To inspect simulated message content and event sequences, open **Virtual Inbox** in the sandbox workspace at [app.simplysend.dev/virtual-inbox](https://app.simplysend.dev/virtual-inbox). It is a read-only view of synthetic sandbox messages, not a configurable mailbox. Active webhooks receive the normal lifecycle event with `data.object.simulated: true` and `data.object.environment: "sandbox"`; route those test events away from production automation. Sandbox supports up to 10 API or SMTP sends per workspace per minute. Email content, previews, event history, and related analytics expire after five days and are removed asynchronously.
 
 Sandbox sends consume the Sandbox workspace's own email balance at the applicable Transactional or Marketing rate. A billing owner can transfer credits from the parent workspace before testing. For workspace setup, parent-child rules, members, roles, branding, Live email-event test-data access, billing, Virtual Inbox, and a detailed FAQ, see the [Workspaces guide](https://simplysend.dev/docs/guide/workspaces). For API and SMTP examples, webhook assertions, a full test plan, and simulated-delivery limitations, see the [Sandbox Testing guide](https://simplysend.dev/docs/guide/sandbox-testing).
 
@@ -378,7 +378,7 @@ The SDK throws `SimplySendHttpError` for unsuccessful HTTP responses; inspect th
 
 Use `client.email.send({ ... })` as usual. The SDK handles the extra upload steps automatically when an email exceeds 2 MiB; no interface change is required. If you call the REST API directly, see the [Upload Attachments API reference and complete send example](https://simplysend.dev/docs/api/transactional/attachments).
 
-The standard limit is 2 MiB per email. To send a larger transactional email, open [Account → Approvals](https://app.simplysend.email/account#approvals), select **Transactional Email Size Increase**, and describe the total email size and expected sending volume you need. Wait until the request is approved and your workspace limit is updated before sending.
+The standard limit is 2 MiB per email. To send a larger transactional email, open [Account → Approvals](https://app.simplysend.dev/account#approvals), select **Transactional Email Size Increase**, and describe the total email size and expected sending volume you need. Wait until the request is approved and your workspace limit is updated before sending.
 
 An approved limit can be up to **40 MB (40,000,000 bytes) for the final email**, including the body, headers, MIME overhead, and Base64-encoded attachments. The body and other non-attachment data must stay within 2 MiB, and you can attach up to 10 files per email. The attached files alone cannot total 40 MB. If your workspace is not approved or the email exceeds its approved size, the API returns an error.
 
@@ -521,8 +521,8 @@ When initializing, each client class expects exactly the same configuration prop
 
 | Property    | Type     | Required | Description                                                                                                                               |
 | :---------- | :------- | :------- | :---------------------------------------------------------------------------------------------------------------------------------------- |
-| `accountId` | `string` | **Yes**  | Your unique SimplySend Account ID, found on the Account page of the [SimplySend website](https://app.simplysend.email/account).           |
-| `apiKey`    | `string` | **Yes**  | The SimplySend API Key for authentication, found on the API Keys page of the [SimplySend website](https://app.simplysend.email/api-keys). |
+| `accountId` | `string` | **Yes**  | Your unique SimplySend Account ID, found on the Account page of the [SimplySend website](https://app.simplysend.dev/account).           |
+| `apiKey`    | `string` | **Yes**  | The SimplySend API Key for authentication, found on the API Keys page of the [SimplySend website](https://app.simplysend.dev/api-keys). |
 
 ---
 

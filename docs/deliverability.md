@@ -14,7 +14,7 @@ The examples below use native fetch, not newly introduced SDK methods.
 | GET /web-setup/deliverability/recipients | email_event:read and email_event_recipient:read |
 | POST /web-setup/deliverability/recipients/investigate | email_event:read, email_event_recipient:read and suppression:read |
 
-The base URL is https://wapi.simplysend.email. No domain or DNS permission grants deliverability access. There is no separate deliverability:read permission. Existing keys are not automatically granted these permissions.
+The base URL is https://wapi.simplysend.dev. No domain or DNS permission grants deliverability access. There is no separate deliverability:read permission. Existing keys are not automatically granted these permissions.
 
 Optional email_event_diagnostics:read exposes diagnosticCode, bounceSubType, complaintFeedbackType, suppressionReason and errorMessage where present. Without it, those fields are omitted. Email subjects and bodies are not returned.
 
@@ -39,7 +39,7 @@ GET endpoints take query parameters. Investigation takes all parameters in the J
 
 ## Native Node.js examples
 
-    const summaryUrl = new URL("https://wapi.simplysend.email/web-setup/deliverability/summary");
+    const summaryUrl = new URL("https://wapi.simplysend.dev/web-setup/deliverability/summary");
     summaryUrl.search = new URLSearchParams({
       emailType: "transactional",
       startTimestamp: "2026-10-19T00:00:00.000Z",
@@ -57,7 +57,7 @@ GET endpoints take query parameters. Investigation takes all parameters in the J
 
 For affected recipients, use /web-setup/deliverability/recipients with emailType, eventType and optional timestamps, limit and cursor as query parameters.
 
-    const response = await fetch("https://wapi.simplysend.email/web-setup/deliverability/recipients/investigate", {
+    const response = await fetch("https://wapi.simplysend.dev/web-setup/deliverability/recipients/investigate", {
       method: "POST",
       headers: {
         "X-Api-Key": "your_wapi_key",

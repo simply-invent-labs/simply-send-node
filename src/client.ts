@@ -80,7 +80,7 @@ function regionalApiUrl(region: SimplySendRegion | undefined, api: 'tapi' | 'map
   if (!['us', 'au', 'ca', 'eu'].includes(selected)) {
     throw new SimplySendValidationError('Region must be us, au, ca, or eu', 'region');
   }
-  const origin = selected === 'us' ? `https://${api}.simplysend.email` : `https://${selected}-${api}.simplysend.dev`;
+  const origin = selected === 'us' ? `https://${api}.simplysend.dev` : `https://${selected}-${api}.simplysend.dev`;
   return api === 'wapi' ? `${origin}/web-setup/` : origin;
 }
 
@@ -113,7 +113,7 @@ export class SimplySendTransactionalClient {
   /**
    * The base URL for the transactional API.
    */
-  private emailApiUrl = 'https://tapi.simplysend.email';
+  private emailApiUrl = 'https://tapi.simplysend.dev';
 
   /**
    * Default HTTP request timeout in milliseconds (30 seconds).
@@ -466,7 +466,7 @@ export class SimplySendMarketingClient {
   /**
    * The base URL for the marketing API.
    */
-  private marketingApiUrl = 'https://mapi.simplysend.email';
+  private marketingApiUrl = 'https://mapi.simplysend.dev';
 
   /**
    * Default HTTP request timeout in milliseconds (30 seconds).
@@ -649,7 +649,7 @@ export class SimplySendWebSetupClient {
   /**
    * The base URL for the Web Setup API.
    */
-  private webSetupApiUrl = 'https://wapi.simplysend.email/web-setup/';
+  private webSetupApiUrl = 'https://wapi.simplysend.dev/web-setup/';
 
   /**
    * Default HTTP request timeout in milliseconds (30 seconds).

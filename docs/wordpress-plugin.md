@@ -30,10 +30,10 @@ For testing or manual installation, optionally upload an official Simply Send ZI
 
 | Region | API Keys | Account | Transactional sending endpoint |
 | --- | --- | --- | --- |
-| United States (East) | [API Keys](https://app.simplysend.email/api-keys) | [Account](https://app.simplysend.email/account) | `https://tapi.simplysend.email/send` |
-| Australia (Sydney) | [API Keys](https://au-app.simplysend.email/api-keys) | [Account](https://au-app.simplysend.email/account) | `https://au-tapi.simplysend.email/send` |
-| Canada (Central) | [API Keys](https://ca-app.simplysend.email/api-keys) | [Account](https://ca-app.simplysend.email/account) | `https://ca-tapi.simplysend.email/send` |
-| Europe (Frankfurt) | [API Keys](https://eu-app.simplysend.email/api-keys) | [Account](https://eu-app.simplysend.email/account) | `https://eu-tapi.simplysend.email/send` |
+| United States (East) | [API Keys](https://app.simplysend.dev/api-keys) | [Account](https://app.simplysend.dev/account) | `https://tapi.simplysend.dev/send` |
+| Australia (Sydney) | [API Keys](https://au-app.simplysend.dev/api-keys) | [Account](https://au-app.simplysend.dev/account) | `https://au-tapi.simplysend.dev/send` |
+| Canada (Central) | [API Keys](https://ca-app.simplysend.dev/api-keys) | [Account](https://ca-app.simplysend.dev/account) | `https://ca-tapi.simplysend.dev/send` |
+| Europe (Frankfurt) | [API Keys](https://eu-app.simplysend.dev/api-keys) | [Account](https://eu-app.simplysend.dev/account) | `https://eu-tapi.simplysend.dev/send` |
 
 Endpoints are fixed per region. Custom URLs and automatic cross-region fallback are not supported. The selected endpoint appears under **Connection details**.
 

@@ -92,7 +92,7 @@ test('SimplySendTransactionalClient', async (t) => {
   await t.test('should send a body-only message directly when its MIME estimate exceeds 2 MiB', async () => {
     const client = new SimplySendTransactionalClient({ accountId: 'acc_123', apiKey: 'key_123' });
     const fetchMock = mock.fn(async (url: any) => {
-      assert.strictEqual(url, 'https://tapi.simplysend.email/send');
+      assert.strictEqual(url, 'https://tapi.simplysend.dev/send');
       return new Response(JSON.stringify({ success: true, data: { status: 'sent' } }), { status: 201 });
     });
     global.fetch = fetchMock as any;
@@ -169,7 +169,7 @@ test('SimplySendTransactionalClient', async (t) => {
     });
 
     const fetchMock = mock.fn(async (url: any, options: any) => {
-      assert.strictEqual(url, 'https://tapi.simplysend.email/send');
+      assert.strictEqual(url, 'https://tapi.simplysend.dev/send');
       assert.strictEqual(options.method, 'POST');
       assert.strictEqual(options.headers['X-Api-Key'], 'tapi_key_abc');
       assert.strictEqual(options.headers['X-Id'], 'acc_123');
@@ -216,7 +216,7 @@ test('SimplySendTransactionalClient', async (t) => {
     });
 
     const fetchMock = mock.fn(async (url: any, options: any) => {
-      assert.strictEqual(url, 'https://tapi.simplysend.email/send');
+      assert.strictEqual(url, 'https://tapi.simplysend.dev/send');
       assert.strictEqual(options.method, 'POST');
       assert.strictEqual(options.headers['X-Api-Key'], 'tapi_key_abc');
       assert.strictEqual(options.headers['X-Id'], 'acc_123');
@@ -249,7 +249,7 @@ test('SimplySendTransactionalClient', async (t) => {
     });
 
     const fetchMock = mock.fn(async (url: any, options: any) => {
-      assert.strictEqual(url, 'https://tapi.simplysend.email/send');
+      assert.strictEqual(url, 'https://tapi.simplysend.dev/send');
       assert.strictEqual(options.headers['X-Id'], 'sandbox_workspace_123');
       assert.strictEqual(options.headers['X-Api-Key'], 'sandbox_tapi_key_abc');
 
@@ -302,7 +302,7 @@ test('SimplySendTransactionalClient', async (t) => {
     });
 
     const fetchMock = mock.fn(async (url: any, options: any) => {
-      assert.strictEqual(url, 'https://tapi.simplysend.email/send');
+      assert.strictEqual(url, 'https://tapi.simplysend.dev/send');
       assert.strictEqual(options.method, 'POST');
       assert.strictEqual(options.headers['X-Api-Key'], 'tapi_key_abc');
       assert.strictEqual(options.headers['X-Id'], 'acc_123');
@@ -340,7 +340,7 @@ test('SimplySendTransactionalClient', async (t) => {
     });
 
     const fetchMock = mock.fn(async (url: any, options: any) => {
-      assert.strictEqual(url, 'https://tapi.simplysend.email/send');
+      assert.strictEqual(url, 'https://tapi.simplysend.dev/send');
       assert.strictEqual(options.method, 'POST');
       assert.strictEqual(options.headers['X-Api-Key'], 'tapi_key_abc');
       assert.strictEqual(options.headers['X-Id'], 'acc_123');
@@ -454,7 +454,7 @@ test('SimplySendMarketingClient', async (t) => {
     });
 
     const fetchMock = mock.fn(async (url: any, options: any) => {
-      assert.strictEqual(url, 'https://mapi.simplysend.email/send');
+      assert.strictEqual(url, 'https://mapi.simplysend.dev/send');
       assert.strictEqual(options.headers['X-Api-Key'], 'mapi_key_xyz');
       assert.strictEqual(options.headers['X-Id'], 'acc_123');
 
@@ -486,7 +486,7 @@ test('SimplySendMarketingClient', async (t) => {
     });
 
     const fetchMock = mock.fn(async (url: any, options: any) => {
-      assert.strictEqual(url, 'https://mapi.simplysend.email/send');
+      assert.strictEqual(url, 'https://mapi.simplysend.dev/send');
       assert.strictEqual(options.headers['X-Id'], 'sandbox_workspace_123');
       assert.strictEqual(options.headers['X-Api-Key'], 'sandbox_mapi_key_abc');
 
@@ -534,7 +534,7 @@ test('SimplySendMarketingClient', async (t) => {
     });
 
     const fetchMock = mock.fn(async (url: any, options: any) => {
-      assert.strictEqual(url, 'https://mapi.simplysend.email/send');
+      assert.strictEqual(url, 'https://mapi.simplysend.dev/send');
       assert.strictEqual(options.headers['X-Api-Key'], 'mapi_key_xyz');
       assert.strictEqual(options.headers['X-Id'], 'acc_123');
       assert.strictEqual(options.headers['Idempotency-Key'], 'test-idempotency-uuid-mkt');
@@ -582,7 +582,7 @@ test('SimplySendWebSetupClient', async (t) => {
     });
 
     const fetchMock = mock.fn(async (url: any, options: any) => {
-      assert.strictEqual(url, 'https://wapi.simplysend.email/web-setup/domains');
+      assert.strictEqual(url, 'https://wapi.simplysend.dev/web-setup/domains');
       assert.strictEqual(options.headers['X-Api-Key'], 'wapi_key_789');
       assert.strictEqual(options.headers['X-Id'], 'acc_123');
       return new Response(JSON.stringify([]), { status: 200 });
@@ -625,7 +625,7 @@ test('SimplySendWebSetupClient Contacts & Subscribers API', async (t) => {
 
   await t.test('contacts.listContacts() should invoke GET /web-setup/contacts', async () => {
     const fetchMock = mock.fn(async (url: any, options: any) => {
-      assert.strictEqual(url, 'https://wapi.simplysend.email/web-setup/contacts?limit=10&cursor=cursor-example');
+      assert.strictEqual(url, 'https://wapi.simplysend.dev/web-setup/contacts?limit=10&cursor=cursor-example');
       assert.strictEqual(options.method, 'GET');
       return new Response(JSON.stringify({ success: true, data: { message: 'Contacts retrieved successfully', contacts: [], nextCursor: null } }), { status: 200 });
     });
@@ -645,7 +645,7 @@ test('SimplySendWebSetupClient Contacts & Subscribers API', async (t) => {
 
   await t.test('contacts.getContact() should invoke GET /web-setup/contacts/{contactIdentifier}', async () => {
     const fetchMock = mock.fn(async (url: any, options: any) => {
-      assert.strictEqual(url, 'https://wapi.simplysend.email/web-setup/contacts/ct_example');
+      assert.strictEqual(url, 'https://wapi.simplysend.dev/web-setup/contacts/ct_example');
       assert.strictEqual(options.method, 'GET');
       return new Response(JSON.stringify({ success: true, data: { contact: { contactId: 'ct_example', details: [] } } }), { status: 200 });
     });
@@ -659,7 +659,7 @@ test('SimplySendWebSetupClient Contacts & Subscribers API', async (t) => {
 
   await t.test('contacts.createContact() should invoke POST /web-setup/contacts', async () => {
     const fetchMock = mock.fn(async (url: any, options: any) => {
-      assert.strictEqual(url, 'https://wapi.simplysend.email/web-setup/contacts');
+      assert.strictEqual(url, 'https://wapi.simplysend.dev/web-setup/contacts');
       assert.strictEqual(options.method, 'POST');
       const body = JSON.parse(options.body);
       assert.deepStrictEqual(body.emails, ['user@test.com']);
@@ -676,7 +676,7 @@ test('SimplySendWebSetupClient Contacts & Subscribers API', async (t) => {
 
   await t.test('contacts.updateContact() should invoke PATCH /web-setup/contacts/{contactIdentifier}', async () => {
     const fetchMock = mock.fn(async (url: any, options: any) => {
-      assert.strictEqual(url, 'https://wapi.simplysend.email/web-setup/contacts/ct_example');
+      assert.strictEqual(url, 'https://wapi.simplysend.dev/web-setup/contacts/ct_example');
       assert.strictEqual(options.method, 'PATCH');
       const body = JSON.parse(options.body);
       assert.strictEqual(body.firstName, 'John');
@@ -692,7 +692,7 @@ test('SimplySendWebSetupClient Contacts & Subscribers API', async (t) => {
 
   await t.test('contacts.deleteContacts() should invoke DELETE with an ID array', async () => {
     const fetchMock = mock.fn(async (url: any, options: any) => {
-      assert.strictEqual(url, 'https://wapi.simplysend.email/web-setup/contacts');
+      assert.strictEqual(url, 'https://wapi.simplysend.dev/web-setup/contacts');
       assert.strictEqual(options.method, 'DELETE');
       assert.deepEqual(JSON.parse(options.body), { contactIds: ['ct_example'] });
       return new Response(JSON.stringify({ success: true, data: { message: 'Deleted', results: [{ contactId: 'ct_example', deleted: true }] } }), { status: 200 });
@@ -705,7 +705,7 @@ test('SimplySendWebSetupClient Contacts & Subscribers API', async (t) => {
 
   await t.test('contacts.createSubscriberGroup() should invoke POST /web-setup/contacts/subscription-groups', async () => {
     const fetchMock = mock.fn(async (url: any, options: any) => {
-      assert.strictEqual(url, 'https://wapi.simplysend.email/web-setup/contacts/subscription-groups');
+      assert.strictEqual(url, 'https://wapi.simplysend.dev/web-setup/contacts/subscription-groups');
       assert.strictEqual(options.method, 'POST');
       const body = JSON.parse(options.body);
       assert.strictEqual(body.name, 'Newsletter');
@@ -721,7 +721,7 @@ test('SimplySendWebSetupClient Contacts & Subscribers API', async (t) => {
 
   await t.test('contacts.addSubscriber() should invoke POST /web-setup/contacts/subscription-groups/{id}/subscriptions', async () => {
     const fetchMock = mock.fn(async (url: any, options: any) => {
-      assert.strictEqual(url, 'https://wapi.simplysend.email/web-setup/contacts/subscription-groups/list_123/subscriptions');
+      assert.strictEqual(url, 'https://wapi.simplysend.dev/web-setup/contacts/subscription-groups/list_123/subscriptions');
       assert.strictEqual(options.method, 'POST');
       const body = JSON.parse(options.body);
       assert.strictEqual(body.email, 'sub@test.com');
@@ -737,7 +737,7 @@ test('SimplySendWebSetupClient Contacts & Subscribers API', async (t) => {
 
   await t.test('subscription methods use an exact email in the JSON body', async () => {
     const selector = { type: 'email', value: 'family@example.com' } as const;
-    const root = 'https://wapi.simplysend.email/web-setup/contacts/subscription-groups/list_123/subscriptions';
+    const root = 'https://wapi.simplysend.dev/web-setup/contacts/subscription-groups/list_123/subscriptions';
     const fetchMock = mock.fn(async (url: any, options: any) => {
       assert.equal(url, root + (options.method === 'POST' ? '/lookup' : ''));
       const body = JSON.parse(options.body);
@@ -766,7 +766,7 @@ test('SimplySendWebSetupClient Compliance Templates API', async (t) => {
     });
 
     const fetchMock = mock.fn(async (url: any, options: any) => {
-      assert.strictEqual(url, 'https://wapi.simplysend.email/web-setup/compliance-templates');
+      assert.strictEqual(url, 'https://wapi.simplysend.dev/web-setup/compliance-templates');
       assert.strictEqual(options.method, 'GET');
       assert.strictEqual(options.headers['X-Api-Key'], 'wapi_key_789');
       assert.strictEqual(options.headers['X-Id'], 'acc_123');
@@ -822,7 +822,7 @@ test('SimplySendWebSetupClient Compliance Templates API', async (t) => {
     });
 
     const fetchMock = mock.fn(async (url: any, options: any) => {
-      assert.strictEqual(url, 'https://wapi.simplysend.email/web-setup/compliance-templates');
+      assert.strictEqual(url, 'https://wapi.simplysend.dev/web-setup/compliance-templates');
       assert.strictEqual(options.method, 'POST');
       const body = JSON.parse(options.body);
       assert.strictEqual(body.name, 'Unsubscribe Footer');
@@ -864,7 +864,7 @@ test('SimplySendWebSetupClient Compliance Templates API', async (t) => {
     });
 
     const fetchMock = mock.fn(async (url: any, options: any) => {
-      assert.strictEqual(url, 'https://wapi.simplysend.email/web-setup/compliance-templates/compliance_123');
+      assert.strictEqual(url, 'https://wapi.simplysend.dev/web-setup/compliance-templates/compliance_123');
       assert.strictEqual(options.method, 'PATCH');
 
       return new Response(
@@ -891,7 +891,7 @@ test('SimplySendWebSetupClient Compliance Templates API', async (t) => {
     });
 
     const fetchMock = mock.fn(async (url: any, options: any) => {
-      assert.strictEqual(url, 'https://wapi.simplysend.email/web-setup/compliance-templates/compliance_123');
+      assert.strictEqual(url, 'https://wapi.simplysend.dev/web-setup/compliance-templates/compliance_123');
       assert.strictEqual(options.method, 'DELETE');
 
       return new Response(JSON.stringify({ success: true, data: { message: 'Compliance template deleted', templateId: 'compliance_123' } }), { status: 200 });
@@ -975,7 +975,7 @@ test('SimplySend Web Setup Deliverability API', async (t) => {
       apiKey: 'wapi_key_789',
     });
     const fetchMock = mock.fn(async (url: string, options: RequestInit) => {
-      assert.strictEqual(url, 'https://wapi.simplysend.email/web-setup/deliverability/recipients/investigate');
+      assert.strictEqual(url, 'https://wapi.simplysend.dev/web-setup/deliverability/recipients/investigate');
       assert.strictEqual(options.method, 'POST');
       assert.strictEqual(url.includes('recipient%40example.com'), false);
       assert.deepStrictEqual(JSON.parse(String(options.body)), {
@@ -1016,7 +1016,7 @@ test('regional clients use the matching endpoint and preserve explicit baseUrl o
   const originalFetch = global.fetch;
   try {
     for (const region of ['us', 'au', 'ca', 'eu'] as const) {
-      const origin = (api: string) => region === 'us' ? `https://${api}.simplysend.email` : `https://${region}-${api}.simplysend.dev`;
+      const origin = (api: string) => region === 'us' ? `https://${api}.simplysend.dev` : `https://${region}-${api}.simplysend.dev`;
       const urls: string[] = [];
       global.fetch = (async (url: string, options: RequestInit) => {
         assert.strictEqual(options.redirect, 'error');
@@ -1030,8 +1030,20 @@ test('regional clients use the matching endpoint and preserve explicit baseUrl o
       assert.deepStrictEqual(urls, [`${origin('tapi')}/send`, `${origin('mapi')}/send`, `${origin('wapi')}/web-setup/domains`]);
       urls.length = 0;
       await new SimplySendTransactionalClient({ ...config, baseUrl: 'https://custom.example.com' }).email.send({ from: 'sender@example.com', to: 'recipient@example.com', subject: 'test', html: 'test' });
-      assert.strictEqual(urls[0], 'https://custom.example.com/send');
+      await new SimplySendMarketingClient({ ...config, baseUrl: 'https://custom.example.com' }).email.send({ from: 'sender@example.com', to: 'recipient@example.com', subject: 'test', html: 'test' });
+      await new SimplySendWebSetupClient({ ...config, baseUrl: 'https://custom.example.com/web-setup' }).domains.list();
+      assert.deepStrictEqual(urls, ['https://custom.example.com/send', 'https://custom.example.com/send', 'https://custom.example.com/web-setup/domains']);
     }
+    const defaultUrls: string[] = [];
+    global.fetch = (async (url: string) => {
+      defaultUrls.push(String(url));
+      return new Response(JSON.stringify({ success: true, data: [] }), { status: 200 });
+    }) as any;
+    const defaultConfig = { accountId: 'regional-account', apiKey: 'regional-key' };
+    await new SimplySendTransactionalClient(defaultConfig).email.send({ from: 'sender@example.com', to: 'recipient@example.com', subject: 'test', html: 'test' });
+    await new SimplySendMarketingClient(defaultConfig).email.send({ from: 'sender@example.com', to: 'recipient@example.com', subject: 'test', html: 'test' });
+    await new SimplySendWebSetupClient(defaultConfig).domains.list();
+    assert.deepStrictEqual(defaultUrls, ['https://tapi.simplysend.dev/send', 'https://mapi.simplysend.dev/send', 'https://wapi.simplysend.dev/web-setup/domains']);
     for (const Client of [SimplySendTransactionalClient, SimplySendMarketingClient, SimplySendWebSetupClient]) {
       assert.throws(() => new Client({ accountId: 'account', apiKey: 'key', region: 'invalid' as any }), (err: any) => err instanceof SimplySendValidationError && err.field === 'region');
     }
