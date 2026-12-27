@@ -42,6 +42,16 @@ npm install simplysend
 
 ---
 
+## What's New in v8.1
+
+The default U.S. Transactional, Marketing, and Web Setup API endpoints now use the `simplysend.dev` domain. Update any firewall, proxy, or hostname allowlists before upgrading. An explicit `baseUrl` continues to take precedence.
+
+```bash
+npm install simplysend@^8.1.0
+```
+
+---
+
 ## What's New in v8
 
 v8 updates contacts, subscription memberships, and list pagination to match the current Web Setup API. It adds exact email and phone contact lookup, individual contact detail operations, contact subscription listing, and deletion jobs for all contacts or all subscriptions in a group.
