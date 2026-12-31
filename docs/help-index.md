@@ -139,7 +139,8 @@ Generated from the public landing-page routes and SEO metadata. Regenerate with 
 - [Use Email Webhook Events in Zapier](https://simplysend.dev/docs/guide/integrations/zapier/triggers/webhook-events) — Connect Simply Send webhook events to Zapier workflows and trigger automations from email activity.
 - [Mailbox Setup Guide](https://simplysend.dev/docs/guide/mailbox-setup) — Learn about mailbox setup in Simply Send with practical setup guidance, configuration details, and examples.
 - [Meeting Scheduler Guide](https://simplysend.dev/docs/guide/meeting-scheduler) — Create availability, share booking pages, and manage meeting invitations.
-- [Rate Limits Guide](https://simplysend.dev/docs/guide/rate-limits) — Learn about rate limits in Simply Send with practical setup guidance, configuration details, and examples.
+- [Email Rate Limits Guide](https://simplysend.dev/docs/guide/rate-limits) — Understand email sending tiers and daily limits.
+- [Resource Limits Guide](https://simplysend.dev/docs/guide/resource-limits) — Check workspace quotas and request an increase.
 - [Regions Guide](https://simplysend.dev/docs/guide/regions) — Learn about regions in Simply Send with practical setup guidance, configuration details, and examples.
 - [Sandbox Testing Guide](https://simplysend.dev/docs/guide/sandbox-testing) — Test transactional and marketing email with sandbox credentials, message previews, and simulated outcomes without delivery to external mailboxes. An active paid parent workspace and sandbox credits are required; SMTP eligibility and activation requirements apply. Includes setup guidance, configuration details, and examples.
 - [SMTP Guide](https://simplysend.dev/docs/guide/smtp) — Learn about smtp in Simply Send with practical setup guidance, configuration details, and examples.
